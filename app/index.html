@@ -84,6 +84,7 @@ $('f').onsubmit=function(e){e.preventDefault();var n=$('nm').value.trim(),m=$('m
   var nm=r.name;$('hiA').textContent='✅ '+nm+' 성도님, 확인되었습니다';$('hiI').textContent='✅ '+nm+' 성도님, 확인되었습니다';
   $('osSw').hidden=false;var got={};
   function load(os){var el=$(os==='ios'?'ios':'apk');if(got[os])return;got[os]=1;
+   if(os==='ios'){el.href='/app/chungman-ios.mobileconfig';el.removeAttribute('download');el.dataset.ok=1;el.onclick=null;el.textContent='⬇ 아이콘 설치 파일 받기';return;}
    el.onclick=function(e){if(!el.dataset.ok)e.preventDefault();};
    call('api_landFile',nm,os).then(function(f){if(!f||!f.ok)throw 0;
     var b=atob(f.b64),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
