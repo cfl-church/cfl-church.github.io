@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>성경읽기 (매일 Q.T) - 충만한교회</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Noto Sans KR', 'Inter', 'sans-serif'] } } } };
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 3px; }
+        .dark ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        .dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); }
+        .chapter-btn { transition: all 0.15s ease-in-out; }
+        .chapter-btn:active { transform: scale(0.92); }
+        .navy { background:#13294B; }
+        #syncDot.saving { color:#f59e0b } #syncDot.ok { color:#10b981 } #syncDot.err { color:#e11d48 }
+        #rdBody .vs { padding:.3rem .55rem; margin:0 -.55rem; border-radius:.6rem; transition:background .2s; }
+        #rdBody .vs.now { background:rgba(250,204,21,.28); }
+        #rdBody .vn { font-size:.68em; color:#94a3b8; font-weight:700; margin-right:.4rem; position:relative; top:-.25em; }
+        #rdBody .ttl { display:block; font-size:.82em; color:#64748b; margin-bottom:.15rem; }
+        .dark #rdBody .ttl { color:#94a3b8; }
+        /* 매일성경 장년·청소년 전환 박스 (2026-12-18) */
+        .agesw{display:inline-flex;align-items:center;padding:3px;gap:2px;border-radius:999px;background:#e2e8f0;flex-shrink:0}
+        .dark .agesw{background:#334155}
+        .agesw button{padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1.3;color:#64748b;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s,transform .25s}
+        .dark .agesw button{color:#cbd5e1}
+        .agesw button.on{background:#13294B;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+        .agesw button.y.lit{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;box-shadow:0 0 0 3px rgba(56,189,248,.35),0 0 18px 5px rgba(99,102,241,.55);animation:ageGlow .45s ease-out}
+        .agesw button:disabled{opacity:.4;cursor:not-allowed}
+        @keyframes ageGlow{0%{transform:scale(1)}45%{transform:scale(1.1)}100%{transform:scale(1)}}
+    </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
+
+    <!-- 처음 화면: 이름 + 숫자 4자리 -->
+    <div id="gate" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center gap-3 mb-3">
+                <span class="p-2.5 navy text-white rounded-2xl"><i class="fa-solid fa-book-bible text-xl"></i></span>
+                <div><h2 class="text-xl font-bold text-slate-900 dark:text-white">성경읽기 (매일 Q.T)</h2><p class="text-xs text-slate-500">충만한교회</p></div>
+            </div>
+            <div id="gateLogin">
+                <p class="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">개인의 성함을 넣으시면, 기록을 저장하고 확인하실 수 있습니다.<br><b>다른 사람은 성도님의 기록을 확인할 수 없습니다.</b></p>
+                <label class="block text-xs font-semibold text-slate-500 mb-1" for="gName">성함</label>
+                <input id="gName" type="text" maxlength="20" autocomplete="name" placeholder="예) 홍길동" class="w-full mb-3 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <label class="block text-xs font-semibold text-slate-500 mb-1" for="gPin">숫자 4자리 <span class="font-normal">(생일 4자리를 권합니다 · 예: 3월 15일 → 0315)</span></label>
+                <input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" class="w-full mb-2 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-2xl tracking-[.6em] text-center focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 my-2"><input id="gRemember" type="checkbox" checked class="w-4 h-4"> 이 기기에서 기억하기 <span class="text-xs text-slate-400">(다음부터 바로 열림)</span></label>
+                <p id="gErr" class="text-sm text-rose-600 min-h-[1.25rem] mb-2"></p>
+                <button id="gGo" class="w-full py-3 rounded-2xl navy text-white font-bold text-base hover:opacity-90 transition">확인</button>
+            </div>
+            <div id="gateNew" class="hidden">
+                <p class="text-sm text-slate-600 dark:text-slate-300 mb-1 leading-relaxed"><b id="gNewName"></b> 성도님, 처음 오셨네요! 반갑습니다.</p>
+                <p id="gSame" class="hidden text-xs text-amber-600 mb-2">같은 이름으로 시작한 기록이 이미 있습니다. 혹시 그분이 맞다면 [뒤로]를 눌러 숫자를 다시 확인해 주세요.</p>
+                <p class="text-xs text-slate-500 mb-3">통계를 위해 한 번만 골라 주세요.</p>
+                <p class="text-xs font-semibold text-slate-500 mb-1">성별</p>
+                <div id="gGender" class="grid grid-cols-2 gap-2 mb-3"></div>
+                <p class="text-xs font-semibold text-slate-500 mb-1">직분</p>
+                <div id="gRole" class="grid grid-cols-3 gap-2 mb-3"></div>
+                <p id="gErr2" class="text-sm text-rose-600 min-h-[1.25rem] mb-2"></p>
+                <div class="flex gap-2">
+                    <button id="gBack" class="flex-1 py-3 rounded-2xl border border-slate-200 dark:border-slate-600 font-medium text-slate-600 dark:text-slate-300">뒤로</button>
+                    <button id="gStart" class="flex-[2] py-3 rounded-2xl navy text-white font-bold hover:opacity-90 transition">시작하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between pb-6 mb-6 border-b border-slate-200 dark:border-slate-800 gap-4">
+            <div class="flex items-center gap-3">
+                <span class="p-2.5 bg-sky-500 text-white rounded-2xl shadow-lg shadow-sky-500/30"><i class="fa-solid fa-book-bible text-2xl"></i></span>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">성경읽기 (매일 Q.T)</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5" style="white-space:nowrap"><b id="whoName" class="text-slate-700 dark:text-slate-200"></b> · 매일 말씀과 함께</p>
+                </div>
+            </div>
+            <div class="flex items-center flex-wrap gap-2 sm:gap-3">
+                <span id="syncDot" class="text-xs flex items-center gap-1 text-slate-400"><i class="fa-solid fa-circle text-[8px]"></i><span id="syncTxt">저장됨</span></span>
+                <button id="readBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl navy text-white font-medium text-sm hover:opacity-90 transition" title="말씀 읽기·듣기"><i class="fa-solid fa-book-open"></i><span>말씀 읽기·듣기</span></button>
+                <button id="msbBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-amber-400 text-amber-700 dark:text-amber-300 font-bold text-sm hover:bg-amber-50 dark:hover:bg-slate-800 transition" title="매일성경 진도표·묵상나눔"><i class="fa-solid fa-calendar-day"></i><span>매일성경</span></button>
+                <button id="darkModeToggle" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="테마 변경">
+                    <i class="fa-solid fa-moon dark:hidden text-lg"></i><i class="fa-solid fa-sun hidden dark:inline text-lg text-amber-400"></i>
+                </button>
+                <button id="editCountBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition font-medium text-sm">
+                    <i class="fa-solid fa-trophy"></i><span>누적 <strong id="cumulativeCountDisplay" class="font-bold">0</strong>회 독</span>
+                </button>
+                <button id="menuBtn" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="내 정보">
+                    <i class="fa-solid fa-user text-lg"></i>
+                </button>
+                <button id="resetCurrentBtn" class="p-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition" title="현재 통독 처음부터">
+                    <i class="fa-solid fa-rotate-right text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <div id="priorBar" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-300 flex flex-wrap items-center gap-3">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span class="flex-1"><b>이전에 읽은 부분 표시 중</b> — 지금 누르는 장은 기록에는 남지만 오늘 읽은 것으로 세지 않습니다.</span>
+            <button id="priorOff" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold">다 표시했어요</button>
+        </div>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">전체 진행률</span>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                            <i class="fa-solid fa-fire text-amber-500"></i> <span id="streakDays">0</span>일 연속 읽는 중
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2 mb-2">
+                        <span id="totalPercentage" class="text-4xl font-extrabold text-slate-900 dark:text-white">0.0%</span>
+                        <span class="text-slate-500 dark:text-slate-400 text-sm font-medium">(<span id="readTotalChapters">0</span> / 1,189장)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 h-3.5 rounded-full overflow-hidden p-0.5">
+                        <div id="totalProgressBar" class="bg-gradient-to-r from-sky-500 to-indigo-500 h-full rounded-full transition-all duration-500" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-100 dark:border-slate-700/50 text-sm">
+                    <div>
+                        <p class="text-slate-400 text-xs mb-1">구약 읽기 (929장)</p>
+                        <div class="flex items-center gap-2"><div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden"><div id="otProgressBar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div><span id="otPercent" class="font-bold text-slate-700 dark:text-slate-200 text-xs">0%</span></div>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs mb-1">신약 읽기 (260장)</p>
+                        <div class="flex items-center gap-2"><div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden"><div id="ntProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div><span id="ntPercent" class="font-bold text-slate-700 dark:text-slate-200 text-xs">0%</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-center items-center relative">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 absolute top-6 left-6">구약 / 신약 현황</h3>
+                <div class="w-44 h-44 my-2"><canvas id="progressChart"></canvas></div>
+                <div class="flex gap-4 text-xs font-medium text-slate-600 dark:text-slate-300 mt-2">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>구약 (<span id="otReadCount">0</span>/929)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>신약 (<span id="ntReadCount">0</span>/260)</span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">통독 분석 및 목표</span>
+                <div class="space-y-4 my-auto py-2">
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40">
+                        <div class="flex items-center gap-3"><i class="fa-regular fa-calendar-check text-sky-500 text-xl"></i><div><p class="text-xs text-slate-400">남은 성경 장 수</p><p id="remainingChapters" class="font-bold text-slate-800 dark:text-slate-100">1,189장</p></div></div>
+                        <span class="text-xs font-medium text-slate-400">전체 1,189장</span>
+                    </div>
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-hourglass-half text-indigo-500 text-xl"></i><div><p class="text-xs text-slate-400">하루 3장 읽을 때 완독까지</p><p id="estDaysText" class="font-bold text-slate-800 dark:text-slate-100">약 397일 남음</p></div></div>
+                    </div>
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-medal text-amber-500 text-xl"></i><div><p class="text-xs text-slate-400">현재 통독 상태 · 오늘 읽은 장</p><p class="font-bold text-amber-600 dark:text-amber-400"><span id="statusBadge">1독 진행 중</span> · <span id="todayCount">0</span>장</p></div></div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-400 text-center"><span style="white-space:nowrap;font-size:min(12px,3vw)">장 버튼을 누르면 바로 저장, 한 번 더 누르면 취소됩니다.</span><br><span style="white-space:nowrap;font-size:min(12px,3vw)">책 카드의 <b>[본문]</b>을 누르면 말씀을 읽고 들을 수 있어요.</span></div>
+            </div>
+        </section>
+
+        <section class="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
+            <div class="flex items-center bg-slate-200/70 dark:bg-slate-800 p-1.5 rounded-2xl w-full sm:w-auto overflow-x-auto">
+                <button data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-900 dark:text-white bg-white dark:bg-slate-700 shadow-sm">전체 (66)</button>
+                <button data-filter="ot" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">구약 (39)</button>
+                <button data-filter="nt" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">신약 (27)</button>
+                <button data-filter="unfinished" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">미완료</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="searchInput" placeholder="성경 책 검색 (예: 창세기, 마태...)" class="w-full pl-10 pr-4 py-2 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+            </div>
+        </section>
+
+        <section class="mb-6 flex flex-wrap gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">율법서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium">역사서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-300 font-medium">시가서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">대선지서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-300 font-medium">소선지서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 font-medium">복음서</span>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-medium">바울서신</span>
+            <span class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 font-medium">공동서신</span>
+            <span class="px-2.5 py-1 rounded-lg bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 font-medium">예언서</span>
+        </section>
+
+        <main id="bibleGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-12"></main>
+
+        <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200 dark:border-slate-800">
+            <p>충만한교회 성경읽기 도전 · 성경 66권 1,189장</p>
+            <p class="mt-1">기록은 교회 저장소에 안전하게 보관되며, 본인만 확인할 수 있습니다.</p>
+        </footer>
+    </div>
+
+    <!-- 누적 통독 횟수 -->
+    <div id="countModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-40">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <h3 class="text-lg font-bold mb-2 text-slate-900 dark:text-white">누적 통독 횟수</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">이 기록지를 쓰기 <b>전에</b> 통독하신 횟수를 자유롭게 넣어 주세요. 이 기록지에서 완독하시면 자동으로 더해집니다.</p>
+            <p class="text-xs font-semibold text-slate-500 mb-1">이전에 통독한 횟수</p>
+            <div class="flex items-center gap-3 mb-3">
+                <button id="decCountBtn" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-lg font-bold">-</button>
+                <input type="number" id="countInput" min="0" value="0" class="w-full text-center py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-bold text-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <button id="incCountBtn" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-lg font-bold">+</button>
+            </div>
+            <p class="text-xs text-slate-500 mb-6">이 기록지에서 완독: <b id="siteCountTxt">0</b>회 → 합계 <b id="sumCountTxt">0</b>독</p>
+            <div class="flex gap-2">
+                <button id="closeCountModal" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-medium text-sm text-slate-600 dark:text-slate-300">취소</button>
+                <button id="saveCountBtn" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-medium text-sm transition">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 내 정보 -->
+    <div id="menuModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-40">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-3"><h3 class="text-lg font-bold text-slate-900 dark:text-white">내 정보</h3><button id="closeMenu" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4" id="menuInfo"></p>
+            <div class="space-y-2">
+                <button id="priorOn" class="w-full py-3 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-sm font-semibold"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>이전에 읽은 부분 표시하기</button>
+                <p class="text-xs text-slate-400 px-1">이 기록지를 쓰기 전에 이미 읽은 장을 표시할 때 쓰세요. 그때 누른 장은 '오늘 읽은 것'으로 세지 않습니다.</p>
+                <button id="logoutBtn" class="w-full py-3 rounded-xl border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-right-from-bracket mr-1.5"></i>이 기기에서 나가기 (다른 이름으로)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 처음부터 다시 (한 번 더 확인) -->
+    <div id="resetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 z-40">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <h3 class="text-lg font-bold mb-2 text-slate-900 dark:text-white">현재 통독을 처음부터</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">지금 표시한 장을 모두 지우고 처음부터 시작합니다. 누적 통독 횟수와 지금까지 읽은 날짜 기록은 그대로 남습니다.</p>
+            <div class="flex gap-2">
+                <button id="resetNo" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-medium text-sm">취소</button>
+                <button id="resetYes" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-medium text-sm">처음부터 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 완독 축하 -->
+    <div id="celebrationModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center border border-amber-500/30">
+            <div class="w-16 h-16 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl"><i class="fa-solid fa-crown"></i></div>
+            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">성경 1독 완독 축하합니다!</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">"주의 말씀은 내 발에 등이요 내 길에 빛이니이다" (시 119:105)<br>성경 66권 전체 1,189장을 모두 완료하셨습니다!</p>
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 mb-6 text-left">
+                <p class="text-xs text-amber-800 dark:text-amber-300 font-semibold mb-1">🎉 통독 횟수</p>
+                <p class="text-xs text-amber-700 dark:text-amber-400">누적 통독 횟수가 1 늘어 총 <strong id="modalCumulativeDisplay">1</strong>독이 되었습니다.</p>
+            </div>
+            <div class="space-y-2">
+                <button id="resetAndContinueBtn" class="w-full py-3 bg-gradient-to-r from-amber-500 to-sky-500 text-white rounded-xl font-bold text-sm">다음 통독 시작하기</button>
+                <button id="keepCompletedBtn" class="w-full py-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-medium">완독 상태 그대로 보기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 본문 읽기·듣기 (개역개정판 4판) -->
+    <div id="reader" class="hidden fixed inset-0 z-[55] bg-white dark:bg-slate-900 flex flex-col">
+        <div id="rdFin" class="hidden absolute inset-0 z-10 bg-slate-900/60 flex items-end sm:items-center justify-center p-3">
+            <div class="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl p-6 text-center shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div class="text-4xl mb-2">🙏</div>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white">오늘 말씀을 다 읽으셨습니다</h3>
+                <p id="rdFinRef" class="text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
+                <div id="rdFinQ" class="text-left text-[15px] leading-relaxed bg-amber-50 dark:bg-slate-900 rounded-2xl p-4 mt-4"></div>
+                <button id="rdFinY" class="hidden w-full mt-3 py-3 rounded-2xl text-white font-bold" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)"><i class="fa-solid fa-user-graduate mr-1.5"></i>청소년 해설·적용 보기</button>
+                <button id="rdFinChat" class="w-full mt-5 py-3.5 rounded-2xl bg-[#FEE500] text-[#191919] font-bold text-base"><i class="fa-solid fa-comment mr-1.5"></i>묵상나눔 (카톡 오픈채팅)</button>
+                <button id="rdFinClose" class="w-full mt-2 py-3 rounded-2xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-medium">닫기</button>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 px-2 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700">
+            <button id="rdClose" class="p-2.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="닫기"><i class="fa-solid fa-arrow-left text-lg"></i></button>
+            <button id="rdPick" class="flex-1 min-w-0 text-left px-1"><span id="rdTitle" class="font-bold text-lg text-slate-900 dark:text-white"></span> <i class="fa-solid fa-caret-down text-sm text-slate-400"></i></button>
+            <button id="rdSmall" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300" title="글자 작게">가-</button>
+            <button id="rdBig" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-base font-bold text-slate-600 dark:text-slate-300" title="글자 크게">가+</button>
+        </div>
+        <div id="rdVer" class="hidden px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-language mr-1"></i>역본</span>
+            <div class="flex bg-slate-200/70 dark:bg-slate-900 p-1 rounded-xl"><button data-ver="gae">개역개정</button><button data-ver="easy">쉬운성경</button></div>
+            <span class="text-[11px] text-slate-400 ml-auto">청소년은 쉬운성경 추천</span>
+        </div>
+        <div id="rdPicker" class="hidden px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 flex gap-2 bg-slate-50 dark:bg-slate-800">
+            <select id="rdBook" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-base"></select>
+            <select id="rdCh" class="w-28 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-base"></select>
+        </div>
+        <div id="rdScroll" class="flex-1 overflow-y-auto">
+            <div id="rdBody" class="max-w-3xl mx-auto px-5 sm:px-8 py-5 leading-[1.9] text-slate-800 dark:text-slate-100"></div>
+        </div>
+        <div class="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <div class="max-w-3xl mx-auto px-3 sm:px-4 pt-2.5 pb-2">
+                <div class="flex items-center gap-2">
+                    <button id="rdPrev" class="w-12 h-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="이전 장"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button id="rdPlay" class="flex-1 h-12 rounded-xl navy text-white font-bold text-base"><i class="fa-solid fa-volume-high mr-1.5"></i>듣기</button>
+                    <button id="rdRate" class="w-16 h-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-600 dark:text-slate-300" title="읽는 속도">1.0배</button>
+                    <button id="rdMark" class="h-12 shrink-0 px-3 rounded-xl text-sm font-bold">읽음 표시</button>
+                    <button id="rdNext" class="w-12 h-12 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="다음 장"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="flex items-center justify-between mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    <label class="flex items-center gap-1.5"><input id="rdCont" type="checkbox" checked class="w-4 h-4"> 다음 장 이어 듣기</label>
+                    <a id="rdGae" hidden href="#" target="_blank" rel="noopener" class="underline underline-offset-2">개역개정으로 보기 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5 text-center">본문: <span id="rdCredit">성경전서 개역개정판 © 대한성서공회</span> · 끝까지 들으면 '읽음'으로 표시됩니다</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 매일성경 청소년 해설·적용 (2026-12-04) -->
+    <div id="yth" class="hidden fixed inset-0 z-[58] bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="relative px-5 pt-5 pb-4 text-white" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">
+                <button id="ythClose" class="absolute z-10 right-3 top-3 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+                <div class="flex items-center gap-2 text-xs font-bold opacity-90"><span class="px-2 py-0.5 rounded-full bg-white/25"><i class="fa-solid fa-user-graduate mr-1"></i>청소년 묵상</span><span id="ythRef"></span></div>
+                <h3 id="ythTitle" class="text-xl font-extrabold mt-2 pr-8 leading-snug" style="word-break:keep-all"></h3>
+            </div>
+            <div class="flex-1 overflow-y-auto px-5 py-5 space-y-5" style="word-break:keep-all">
+                <section>
+                    <div class="text-sm font-bold text-sky-600 dark:text-sky-400 mb-2"><i class="fa-solid fa-book-open-reader mr-1.5"></i>말씀 쉽게 풀어보기</div>
+                    <p id="ythExp" class="text-[15.5px] leading-[1.85] text-slate-700 dark:text-slate-200"></p>
+                </section>
+                <section id="ythWsec" class="hidden rounded-2xl bg-sky-50 dark:bg-slate-900 p-4">
+                    <div class="text-sm font-bold text-sky-600 dark:text-sky-400 mb-2"><i class="fa-solid fa-spell-check mr-1.5"></i>어려운 말, 쉽게 풀기</div>
+                    <div id="ythWords" class="space-y-2 text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200"></div>
+                </section>
+                <section class="rounded-2xl bg-emerald-50 dark:bg-slate-900 p-4">
+                    <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mb-2"><i class="fa-solid fa-person-walking-arrow-right mr-1.5"></i>오늘 이렇게 살아 봐요</div>
+                    <ol id="ythApp" style="list-style:none;padding:0" class="space-y-2 text-[15px] leading-relaxed text-slate-700 dark:text-slate-200"></ol>
+                </section>
+                <section class="rounded-2xl bg-amber-50 dark:bg-slate-900 p-4">
+                    <div class="text-sm font-bold text-amber-600 dark:text-amber-400 mb-1.5"><i class="fa-solid fa-hands-praying mr-1.5"></i>한 줄 기도</div>
+                    <p id="ythPr" class="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200"></p>
+                </section>
+                <p class="text-[11px] text-slate-400 text-center">본문 순서: 성서유니온 매일성경 · 청소년 해설·적용: 충만한교회</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 매일성경 진도표 · 묵상나눔 (2026-11-10) -->
+    <div id="msb" class="hidden fixed inset-0 z-[54] bg-slate-50 dark:bg-slate-900 flex flex-col">
+        <div class="flex items-center gap-2 px-2 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <button id="msbClose" class="p-2.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="닫기"><i class="fa-solid fa-arrow-left text-lg"></i></button>
+            <div class="flex-1 min-w-0"><b class="text-lg text-slate-900 dark:text-white">매일성경 진도표</b><span class="text-xs text-slate-400 ml-2 hidden sm:inline">성서유니온 매일성경 본문 순서</span></div>
+            <button id="msbToday2" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300">오늘</button>
+        </div>
+        <div id="msbScroll" class="flex-1 overflow-y-auto"><div class="max-w-3xl mx-auto px-4 py-4">
+            <div id="msbToday"></div>
+            <div class="flex items-center gap-2 mt-6 mb-3">
+                <div class="inline-flex rounded-xl bg-slate-200 dark:bg-slate-800 p-1"><button id="msbVM">월별</button><button id="msbVW">주별</button></div>
+                <div class="flex-1"></div>
+                <button id="msbPrev" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chevron-left"></i></button>
+                <span id="msbLabel" class="text-sm font-bold text-slate-700 dark:text-slate-200 min-w-[92px] text-center"></span>
+                <button id="msbNext" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <div id="msbList"></div>
+            <p class="text-[11px] text-slate-400 mt-6 mb-2 text-center">본문 순서: 성서유니온 매일성경 · 본문: 성경전서 개역개정판 © 대한성서공회 · 묵상 가이드: 충만한교회</p>
+        </div></div>
+    </div>
+
+    <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-[60] px-4 py-2.5 rounded-full navy text-white text-sm shadow-lg"></div>
+
+<script>
+const BIBLE_BOOKS = [
+ {id:1,name:'창세기',abbr:'창',category:'law',test:'ot',chapters:50},{id:2,name:'출애굽기',abbr:'출',category:'law',test:'ot',chapters:40},{id:3,name:'레위기',abbr:'레',category:'law',test:'ot',chapters:27},{id:4,name:'민수기',abbr:'민',category:'law',test:'ot',chapters:36},{id:5,name:'신명기',abbr:'신',category:'law',test:'ot',chapters:34},
+ {id:6,name:'여호수아',abbr:'수',category:'history_ot',test:'ot',chapters:24},{id:7,name:'사사기',abbr:'삿',category:'history_ot',test:'ot',chapters:21},{id:8,name:'룻기',abbr:'룻',category:'history_ot',test:'ot',chapters:4},{id:9,name:'사무엘상',abbr:'삼상',category:'history_ot',test:'ot',chapters:31},{id:10,name:'사무엘하',abbr:'삼하',category:'history_ot',test:'ot',chapters:24},{id:11,name:'열왕기상',abbr:'왕상',category:'history_ot',test:'ot',chapters:22},{id:12,name:'열왕기하',abbr:'왕하',category:'history_ot',test:'ot',chapters:25},{id:13,name:'역대상',abbr:'대상',category:'history_ot',test:'ot',chapters:29},{id:14,name:'역대하',abbr:'대하',category:'history_ot',test:'ot',chapters:36},{id:15,name:'에스라',abbr:'스',category:'history_ot',test:'ot',chapters:10},{id:16,name:'느헤미야',abbr:'느',category:'history_ot',test:'ot',chapters:13},{id:17,name:'에스더',abbr:'에',category:'history_ot',test:'ot',chapters:10},
+ {id:18,name:'욥기',abbr:'욥',category:'poetry',test:'ot',chapters:42},{id:19,name:'시편',abbr:'시',category:'poetry',test:'ot',chapters:150},{id:20,name:'잠언',abbr:'잠',category:'poetry',test:'ot',chapters:31},{id:21,name:'전도서',abbr:'전',category:'poetry',test:'ot',chapters:12},{id:22,name:'아가',abbr:'아',category:'poetry',test:'ot',chapters:8},
+ {id:23,name:'이사야',abbr:'사',category:'major_prophets',test:'ot',chapters:66},{id:24,name:'예레미야',abbr:'렘',category:'major_prophets',test:'ot',chapters:52},{id:25,name:'예레미야애가',abbr:'애',category:'major_prophets',test:'ot',chapters:5},{id:26,name:'에스겔',abbr:'겔',category:'major_prophets',test:'ot',chapters:48},{id:27,name:'다니엘',abbr:'단',category:'major_prophets',test:'ot',chapters:12},
+ {id:28,name:'호세아',abbr:'호',category:'minor_prophets',test:'ot',chapters:14},{id:29,name:'요엘',abbr:'욜',category:'minor_prophets',test:'ot',chapters:3},{id:30,name:'아모스',abbr:'암',category:'minor_prophets',test:'ot',chapters:9},{id:31,name:'오바댜',abbr:'옵',category:'minor_prophets',test:'ot',chapters:1},{id:32,name:'요나',abbr:'욘',category:'minor_prophets',test:'ot',chapters:4},{id:33,name:'미가',abbr:'미',category:'minor_prophets',test:'ot',chapters:7},{id:34,name:'나훔',abbr:'나',category:'minor_prophets',test:'ot',chapters:3},{id:35,name:'하박국',abbr:'합',category:'minor_prophets',test:'ot',chapters:3},{id:36,name:'스바냐',abbr:'습',category:'minor_prophets',test:'ot',chapters:3},{id:37,name:'학개',abbr:'학',category:'minor_prophets',test:'ot',chapters:2},{id:38,name:'스가랴',abbr:'슥',category:'minor_prophets',test:'ot',chapters:14},{id:39,name:'말라기',abbr:'말',category:'minor_prophets',test:'ot',chapters:4},
+ {id:40,name:'마태복음',abbr:'마',category:'gospels',test:'nt',chapters:28},{id:41,name:'마가복음',abbr:'막',category:'gospels',test:'nt',chapters:16},{id:42,name:'누가복음',abbr:'눅',category:'gospels',test:'nt',chapters:24},{id:43,name:'요한복음',abbr:'요',category:'gospels',test:'nt',chapters:21},{id:44,name:'사도행전',abbr:'행',category:'history_nt',test:'nt',chapters:28},
+ {id:45,name:'로마서',abbr:'롬',category:'paul_epistles',test:'nt',chapters:16},{id:46,name:'고린도전서',abbr:'고전',category:'paul_epistles',test:'nt',chapters:16},{id:47,name:'고린도후서',abbr:'고후',category:'paul_epistles',test:'nt',chapters:13},{id:48,name:'갈라디아서',abbr:'갈',category:'paul_epistles',test:'nt',chapters:6},{id:49,name:'에베소서',abbr:'엡',category:'paul_epistles',test:'nt',chapters:6},{id:50,name:'빌립보서',abbr:'빌',category:'paul_epistles',test:'nt',chapters:4},{id:51,name:'골로새서',abbr:'골',category:'paul_epistles',test:'nt',chapters:4},{id:52,name:'데살로니가전서',abbr:'살전',category:'paul_epistles',test:'nt',chapters:5},{id:53,name:'데살로니가후서',abbr:'살후',category:'paul_epistles',test:'nt',chapters:3},{id:54,name:'디모데전서',abbr:'딤전',category:'paul_epistles',test:'nt',chapters:6},{id:55,name:'디모데후서',abbr:'딤후',category:'paul_epistles',test:'nt',chapters:4},{id:56,name:'디도서',abbr:'딛',category:'paul_epistles',test:'nt',chapters:3},{id:57,name:'빌레몬서',abbr:'몬',category:'paul_epistles',test:'nt',chapters:1},
+ {id:58,name:'히브리서',abbr:'히',category:'general_epistles',test:'nt',chapters:13},{id:59,name:'야고보서',abbr:'약',category:'general_epistles',test:'nt',chapters:5},{id:60,name:'베드로전서',abbr:'벧전',category:'general_epistles',test:'nt',chapters:5},{id:61,name:'베드로후서',abbr:'벧후',category:'general_epistles',test:'nt',chapters:3},{id:62,name:'요한1서',abbr:'요일',category:'general_epistles',test:'nt',chapters:5},{id:63,name:'요한2서',abbr:'요이',category:'general_epistles',test:'nt',chapters:1},{id:64,name:'요한3서',abbr:'요삼',category:'general_epistles',test:'nt',chapters:1},{id:65,name:'유다서',abbr:'유',category:'general_epistles',test:'nt',chapters:1},{id:66,name:'요한계시록',abbr:'계',category:'prophecy',test:'nt',chapters:22}
+];
+const CATEGORY_MAP = {
+  law:{bg:'bg-emerald-500'},history_ot:{bg:'bg-sky-500'},poetry:{bg:'bg-purple-500'},major_prophets:{bg:'bg-amber-500'},minor_prophets:{bg:'bg-orange-500'},
+  gospels:{bg:'bg-rose-500'},history_nt:{bg:'bg-cyan-500'},paul_epistles:{bg:'bg-indigo-500'},general_epistles:{bg:'bg-teal-500'},prophecy:{bg:'bg-fuchsia-500'}
+};
+const TOTAL_CHAPTERS=1189, OT_CHAPTERS=929, NT_CHAPTERS=260;
+const OFF={};(function(){let o=0;BIBLE_BOOKS.forEach(b=>{OFF[b.id]=o;o+=b.chapters;});})();
+const GENDERS=['남','여'], ROLES=['목사','전도사','장로','권사','안수집사','집사','성도','청년','학생'];
+
+/* ── 상태 ── */
+let S={bits:new Array(TOTAL_CHAPTERS).fill(false),prev:0,site:0,done:false,streak:0,today:0};
+let user=null, token=null, filter='all', query='', prior=false, queue=[], timer=null, sending=false, chart=null;
+
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null}}
+function $(i){return document.getElementById(i)}
+function toast(t){const x=$('toast');x.textContent=t;x.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.add('hidden'),2800);}
+function sync(st,t){const d=$('syncDot');d.className='text-xs flex items-center gap-1 '+(st==='saving'?'saving':st==='err'?'err':'ok');$('syncTxt').textContent=t;}
+const EXEC='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec';
+function call(fn,...args){const c=new AbortController();const t=setTimeout(()=>c.abort(),25000);return fetch(EXEC,{method:'POST',body:JSON.stringify({fn:fn,args:args}),credentials:'omit',signal:c.signal}).then(r=>r.json()).then(j=>{clearTimeout(t);if(j&&j.__err)throw j;return j;});}
+function bitsFrom(hex){const a=new Array(TOTAL_CHAPTERS).fill(false);if(!hex)return a;for(let i=0;i<TOTAL_CHAPTERS;i++){const n=parseInt(hex[i>>2]||'0',16);a[i]=!!(n&(8>>(i&3)));}return a;}
+function applyServer(r){user=r.user;S.bits=bitsFrom(r.state.bits);S.prev=r.state.prev||0;S.site=r.state.site||0;S.done=!!r.state.done;S.streak=r.state.streak||0;S.today=r.state.today||0;}
+
+/* ── 처음 화면 ── */
+function chips(box,list,name){box.innerHTML='';list.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.dataset.v=v;b.className='py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-200';b.onclick=()=>{[...box.children].forEach(c=>{c.classList.remove('navy','text-white');c.classList.add('text-slate-600');});b.classList.add('navy','text-white');b.classList.remove('text-slate-600');box.dataset.sel=v;};box.appendChild(b);});}
+chips($('gGender'),GENDERS);chips($('gRole'),ROLES);
+$('gPin').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);});
+$('gPin').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('gName').addEventListener('keydown',e=>{if(e.key==='Enter')$('gPin').focus();});
+$('gGo').onclick=login;
+$('gBack').onclick=()=>{$('gateNew').classList.add('hidden');$('gateLogin').classList.remove('hidden');$('gPin').value='';$('gPin').focus();};
+function busy(b,on,t){b.disabled=on;if(on){b.dataset.t=b.textContent;b.textContent=t||'잠시만요…';}else if(b.dataset.t)b.textContent=b.dataset.t;}
+async function login(){
+  const name=$('gName').value.trim().replace(/\s+/g,' '),pin=$('gPin').value;$('gErr').textContent='';
+  if(!name){$('gErr').textContent='성함을 넣어 주세요.';return;}
+  if(!/^\d{4}$/.test(pin)){$('gErr').textContent='숫자 4자리를 넣어 주세요.';return;}
+  busy($('gGo'),true);
+  try{const r=await call('api_login',name,pin);
+    if(r.ok){done(r);return;}
+    if(r.notMember){$('gErr').innerHTML='<b>'+(r.msg||'')+'</b><br><span style="font-weight:400">교회에 등록된 성함으로 넣어 주세요. 문의: 담임목사</span>';return;}
+    if(r.need==='register'){$('gNewName').textContent=name;$('gSame').classList.toggle('hidden',!r.sameName);$('gateLogin').classList.add('hidden');$('gateNew').classList.remove('hidden');return;}
+    $('gErr').textContent=r.msg||'다시 시도해 주세요.';
+  }catch(e){$('gErr').textContent='연결이 원활하지 않습니다. 잠시 후 다시 눌러 주세요.';}
+  finally{busy($('gGo'),false);}
+}
+$('gStart').onclick=async()=>{
+  const g=$('gGender').dataset.sel,r=$('gRole').dataset.sel;$('gErr2').textContent='';
+  if(!g||!r){$('gErr2').textContent='성별과 직분을 골라 주세요.';return;}
+  busy($('gStart'),true);
+  try{const x=await call('api_register',$('gName').value.trim().replace(/\s+/g,' '),$('gPin').value,g,r);if(x.ok)done(x,true);else $('gErr2').textContent=x.msg||'다시 시도해 주세요.';}
+  catch(e){$('gErr2').textContent='연결이 원활하지 않습니다. 잠시 후 다시 눌러 주세요.';}
+  finally{busy($('gStart'),false);}
+};
+function done(r,isNew){
+  token=r.token;applyServer(r);
+  if($('gRemember').checked)ls('cm_bible_token',token);else ls('cm_bible_token',null);
+  $('gate').classList.add('hidden');
+  showApp();
+  if(isNew)setTimeout(()=>toast('환영합니다! 이미 읽은 부분이 있으면 오른쪽 위 👤 → "이전에 읽은 부분 표시하기"를 이용하세요.'),400);
+}
+async function boot(){
+  const t=ls('cm_bible_token');
+  if(t){try{const r=await call('api_resume',t);if(r.ok){token=t;applyServer(r);$('gate').classList.add('hidden');showApp();return;}if(r.notMember){ls('cm_bible_token',null);$('gate').classList.remove('hidden');$('gErr').innerHTML='<b>'+(r.msg||'')+'</b>';return;}}catch(e){}ls('cm_bible_token',null);}
+  $('gate').classList.remove('hidden');setTimeout(()=>$('gName').focus(),100);
+}
+function showApp(){$('whoName').textContent=user.name+' '+({'청년':'청년','학생':'학생'}[user.role]||((user.role||'성도')+'님'));if(!chart)setupChart();renderGrid();updateStats(true);}
+
+/* ── 테마 ── */
+if(ls('theme')==='dark'||(!ls('theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');
+$('darkModeToggle').onclick=()=>{const d=document.documentElement.classList.toggle('dark');ls('theme',d?'dark':'light');updateStats();};
+
+/* ── 저장 (누르면 1.2초 뒤 모아서 보냄) ── */
+function push(i,v){queue.push({i:i,v:v?1:0,p:prior?1:0});if(!prior&&v)S.today++;if(!prior&&!v&&S.today>0)S.today--;sync('saving','저장 중…');clearTimeout(timer);timer=setTimeout(flush,1200);}
+async function flush(){
+  if(sending||!queue.length)return;sending=true;const ops=queue.splice(0);
+  try{const r=await call('api_save',token,ops);if(r&&r.ok){S.streak=r.streak;S.today=r.today;updateStats();sync('ok','저장됨');}else throw r;}
+  catch(e){queue=ops.concat(queue);sync('err','저장 안 됨 · 다시 시도 중');setTimeout(flush,5000);}
+  finally{sending=false;if(queue.length)flush();}
+}
+window.addEventListener('beforeunload',e=>{if(queue.length){flush();e.preventDefault();e.returnValue='';}});
+
+/* ── 도표 ── */
+function setupChart(){
+  if(typeof Chart==='undefined')return;
+  chart=new Chart($('progressChart').getContext('2d'),{type:'doughnut',data:{labels:['구약 읽음','신약 읽음','미완료'],datasets:[{data:[0,0,TOTAL_CHAPTERS],backgroundColor:['#f59e0b','#10b981','#e2e8f0'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'75%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.raw+'장'}}}}});
+}
+function counts(){let ot=0,nt=0;BIBLE_BOOKS.forEach(b=>{for(let c=0;c<b.chapters;c++)if(S.bits[OFF[b.id]+c]){if(b.test==='ot')ot++;else nt++;}});return{ot,nt,total:ot+nt};}
+function updateStats(first){
+  const {ot,nt,total}=counts();const pct=((total/TOTAL_CHAPTERS)*100).toFixed(1);
+  $('totalPercentage').innerText=pct+'%';$('readTotalChapters').innerText=total.toLocaleString();$('totalProgressBar').style.width=pct+'%';
+  $('otPercent').innerText=Math.round(ot/OT_CHAPTERS*100)+'%';$('otProgressBar').style.width=Math.round(ot/OT_CHAPTERS*100)+'%';$('otReadCount').innerText=ot;
+  $('ntPercent').innerText=Math.round(nt/NT_CHAPTERS*100)+'%';$('ntProgressBar').style.width=Math.round(nt/NT_CHAPTERS*100)+'%';$('ntReadCount').innerText=nt;
+  const rem=TOTAL_CHAPTERS-total;$('remainingChapters').innerText=rem.toLocaleString()+'장';$('estDaysText').innerText=rem===0?'완독 달성!':'약 '+Math.ceil(rem/3)+'일 남음';
+  const sum=S.prev+S.site;$('cumulativeCountDisplay').innerText=sum;$('streakDays').innerText=S.streak;$('statusBadge').innerText=(sum+1)+'독 진행 중';$('todayCount').innerText=S.today;
+  if(chart){const dark=document.documentElement.classList.contains('dark');chart.data.datasets[0].data=[ot,nt,rem];chart.data.datasets[0].backgroundColor=['#f59e0b','#10b981',dark?'#334155':'#e2e8f0'];chart.update();}
+  if(total===TOTAL_CHAPTERS&&!S.done&&!first)celebrate();
+}
+
+/* ── 책 카드 ── */
+function renderGrid(){
+  const grid=$('bibleGrid');grid.innerHTML='';
+  const list=BIBLE_BOOKS.filter(b=>{
+    if(filter==='ot'&&b.test!=='ot')return false;if(filter==='nt'&&b.test!=='nt')return false;
+    const rc=S.bits.slice(OFF[b.id],OFF[b.id]+b.chapters).filter(Boolean).length;if(filter==='unfinished'&&rc===b.chapters)return false;
+    if(query){const q=query.trim().toLowerCase();return b.name.includes(q)||b.abbr.includes(q);}return true;});
+  if(!list.length){grid.innerHTML='<div class="col-span-full py-12 text-center text-slate-400"><i class="fa-solid fa-book-open text-4xl mb-3 opacity-40"></i><p class="text-sm">검색 결과 또는 조건에 맞는 성경 책이 없습니다.</p></div>';return;}
+  list.forEach(b=>{
+    const cat=CATEGORY_MAP[b.category],rc=S.bits.slice(OFF[b.id],OFF[b.id]+b.chapters).filter(Boolean).length,all=rc===b.chapters;
+    let btns='';for(let ch=1;ch<=b.chapters;ch++){const on=S.bits[OFF[b.id]+ch-1];btns+='<button data-book="'+b.id+'" data-ch="'+ch+'" class="chapter-btn aspect-square text-xs rounded-xl flex items-center justify-center font-medium '+(on?cat.bg+' text-white font-bold':'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600')+'">'+ch+'</button>';}
+    const card=document.createElement('div');card.className='bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between transition hover:shadow-md';
+    card.innerHTML='<div><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full '+cat.bg+'"></span><h3 class="font-bold text-base text-slate-900 dark:text-white">'+b.name+'</h3><span class="text-xs text-slate-400 font-normal">('+b.chapters+'장)</span></div>'+
+      '<div class="flex items-center gap-1.5"><button data-read-book="'+b.id+'" class="text-xs px-2.5 py-1 rounded-xl border border-sky-500/40 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 transition"><i class="fa-solid fa-book-open mr-1"></i>본문</button><button data-toggle-book="'+b.id+'" class="text-xs px-2.5 py-1 rounded-xl border transition '+(all?cat.bg+' text-white border-transparent':'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700')+'">'+(all?'<i class="fa-solid fa-check mr-1"></i>완료':'전체 선택')+'</button></div></div>'+
+      '<div class="flex items-center gap-2 mb-4"><div class="flex-1 bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden"><div class="'+cat.bg+' h-full transition-all duration-300" style="width:'+(rc/b.chapters*100)+'%"></div></div><span class="text-xs text-slate-400 font-medium">'+rc+'/'+b.chapters+'</span></div>'+
+      '<div class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-6 lg:grid-cols-8 gap-1.5 max-h-48 overflow-y-auto pr-1">'+btns+'</div></div>';
+    grid.appendChild(card);
+  });
+}
+$('bibleGrid').addEventListener('click',e=>{
+  const rb=e.target.closest('[data-read-book]');if(rb){openBook(+rb.dataset.readBook);return;}
+  const c=e.target.closest('.chapter-btn');
+  if(c){const b=+c.dataset.book,ch=+c.dataset.ch,i=OFF[b]+ch-1;S.bits[i]=!S.bits[i];push(i,S.bits[i]);renderGrid();updateStats();return;}
+  const t=e.target.closest('[data-toggle-book]');
+  if(t){const b=BIBLE_BOOKS.find(x=>x.id===+t.dataset.toggleBook),o=OFF[b.id];const all=S.bits.slice(o,o+b.chapters).every(Boolean);
+    for(let c2=0;c2<b.chapters;c2++){if(S.bits[o+c2]!==!all){S.bits[o+c2]=!all;push(o+c2,!all);}}renderGrid();updateStats();}
+});
+document.querySelectorAll('.filter-btn').forEach(btn=>btn.addEventListener('click',e=>{
+  document.querySelectorAll('.filter-btn').forEach(b=>{b.classList.remove('bg-white','dark:bg-slate-700','shadow-sm','text-slate-900','dark:text-white');b.classList.add('text-slate-500','dark:text-slate-400');});
+  const t=e.currentTarget;t.classList.add('bg-white','dark:bg-slate-700','shadow-sm','text-slate-900','dark:text-white');t.classList.remove('text-slate-500','dark:text-slate-400');filter=t.dataset.filter;renderGrid();}));
+$('searchInput').addEventListener('input',e=>{query=e.target.value;renderGrid();});
+
+/* ── 누적 횟수 ── */
+function sumTxt(){const v=Math.max(0,parseInt($('countInput').value||0));$('siteCountTxt').textContent=S.site;$('sumCountTxt').textContent=v+S.site;}
+$('editCountBtn').onclick=()=>{$('countInput').value=S.prev;sumTxt();$('countModal').classList.remove('hidden');};
+$('closeCountModal').onclick=()=>$('countModal').classList.add('hidden');
+$('incCountBtn').onclick=()=>{$('countInput').value=parseInt($('countInput').value||0)+1;sumTxt();};
+$('decCountBtn').onclick=()=>{const v=parseInt($('countInput').value||0);if(v>0)$('countInput').value=v-1;sumTxt();};
+$('countInput').oninput=sumTxt;
+$('saveCountBtn').onclick=async()=>{const v=Math.max(0,parseInt($('countInput').value||0));busy($('saveCountBtn'),true);
+  try{const r=await call('api_setPrev',token,v);if(r.ok){S.prev=v;updateStats();$('countModal').classList.add('hidden');toast('저장했습니다');}}catch(e){toast('저장하지 못했습니다. 다시 눌러 주세요.');}finally{busy($('saveCountBtn'),false);}};
+
+/* ── 내 정보 ── */
+$('menuBtn').onclick=()=>{$('menuInfo').innerHTML='<b>'+user.name+'</b> · '+user.gender+' · '+user.role+'<br><span class="text-xs text-slate-400">시작한 날: '+user.start+'</span>';$('menuModal').classList.remove('hidden');};
+$('closeMenu').onclick=()=>$('menuModal').classList.add('hidden');
+$('priorOn').onclick=()=>{prior=true;$('priorBar').classList.remove('hidden');$('menuModal').classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'});};
+$('priorOff').onclick=()=>{prior=false;$('priorBar').classList.add('hidden');toast('이제부터 누르는 장은 오늘 읽은 것으로 기록됩니다.');};
+$('logoutBtn').onclick=()=>{flush();ls('cm_bible_token',null);location.reload();};
+
+/* ── 처음부터 ── */
+$('resetCurrentBtn').onclick=()=>$('resetModal').classList.remove('hidden');
+$('resetNo').onclick=()=>$('resetModal').classList.add('hidden');
+async function doReset(){await flush();try{const r=await call('api_reset',token);if(r.ok){S.bits=new Array(TOTAL_CHAPTERS).fill(false);S.done=false;renderGrid();updateStats();}}catch(e){toast('처리하지 못했습니다. 다시 눌러 주세요.');}}
+$('resetYes').onclick=async()=>{$('resetModal').classList.add('hidden');await doReset();};
+
+/* ── 완독 ── */
+async function celebrate(){
+  S.done=true;await flush();
+  try{const r=await call('api_complete',token);if(r.ok){S.site=r.site;S.done=true;}}catch(e){}
+  $('modalCumulativeDisplay').innerText=S.prev+S.site;updateStats();
+  if(typeof confetti==='function')confetti({particleCount:120,spread:80,origin:{y:0.6}});
+  setTimeout(()=>$('celebrationModal').classList.remove('hidden'),300);
+}
+$('resetAndContinueBtn').onclick=async()=>{$('celebrationModal').classList.add('hidden');await doReset();};
+$('keepCompletedBtn').onclick=()=>$('celebrationModal').classList.add('hidden');
+
+/* ── 본문 읽기·듣기 (성경전서 개역개정판 4판) ── */
+const BSK=['gen','exo','lev','num','deu','jos','jdg','rut','1sa','2sa','1ki','2ki','1ch','2ch','ezr','neh','est','job','psa','pro','ecc','sng','isa','jer','lam','ezk','dan','hos','jol','amo','oba','jnh','mic','nam','hab','zep','hag','zec','mal','mat','mrk','luk','jhn','act','rom','1co','2co','gal','eph','php','col','1th','2th','1ti','2ti','tit','phm','heb','jas','1pe','2pe','1jn','2jn','3jn','jud','rev'];
+const RATES=[0.8,1,1.2,1.5];
+const R={mode:null,startI:0,endI:-1,b:1,c:1,v:[],i:-1,playing:false,gen:0,seq:0,rate:parseFloat(ls('cm_rd_rate'))||1,size:parseInt(ls('cm_rd_size'))||19};
+const CHC={};
+const APP_TTS=(function(){try{return typeof ChungmanApp!=='undefined'&&typeof ChungmanApp.ttsSpeak==='function';}catch(e){return false;}})();
+function ix(b,c){return OFF[b]+c-1;}
+function nextOf(b,c){if(c<BIBLE_BOOKS[b-1].chapters)return[b,c+1];return b<66?[b+1,1]:null;}
+function prevOf(b,c){if(c>1)return[b,c-1];return b>1?[b-1,BIBLE_BOOKS[b-2].chapters]:null;}
+function chName(b,c){return BIBLE_BOOKS[b-1].name+' '+c+(b===19?'편':'장');}
+function cachePut(k,v){try{let keys=JSON.parse(ls('cm_gae_keys')||'[]');keys=keys.filter(x=>x!==k);keys.push(k);while(keys.length>40){ls('cm_gae_'+keys.shift(),null);}ls('cm_gae_'+k,JSON.stringify(v));ls('cm_gae_keys',JSON.stringify(keys));}catch(e){}}
+try{Object.keys(localStorage).forEach(k=>{if(k.indexOf('cm_krv_')===0)localStorage.removeItem(k);});}catch(e){}
+function getCh(b,c,ver){
+  const ez=ver==='easy',k=(ez?'ez':'')+b+'_'+c;if(CHC[k])return Promise.resolve(CHC[k]);
+  const s=ls('cm_gae_'+k);if(s){try{return Promise.resolve(CHC[k]=JSON.parse(s));}catch(e){}}
+  return retry(()=>(ez?call('api_chapter',b,c,'easy'):call('api_chapter',b,c)).then(r=>{if(!r||!r.ok)throw r;return r;}),3).then(r=>{if(!r||!r.ok)throw r;CHC[k]=r.v;cachePut(k,r.v);return r.v;});
+}
+/* 매일성경 역본 선택 (2026-12-05): 개역개정 / 쉬운성경 — 이 기기에서 기억 */
+function rdVer(){return R.mode&&ls('cm_msb_ver')==='easy'?'easy':'gae';}
+function verBar(){const v0=rdVer();if($('rdCredit'))$('rdCredit').textContent=v0==='easy'?'쉬운성경 © 아가페출판사':'성경전서 개역개정판 © 대한성서공회';const b=$('rdVer');if(!b)return;b.classList.toggle('hidden',!R.mode);const v=rdVer();b.querySelectorAll('[data-ver]').forEach(x=>{const on=x.dataset.ver===v;x.className='px-3.5 py-1.5 rounded-lg text-sm font-bold transition '+(on?'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm':'text-slate-500 dark:text-slate-400');});}
+function esc(t){return String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function vHtml(t){const m=String(t).match(/^\{([^}]*)\}\s*([\s\S]*)$/);return m?'<span class="ttl">'+esc(m[1])+'</span>'+esc(m[2]):esc(t);}
+function sayText(t){return String(t).replace(/^\{([^}]*)\}\s*/,'$1. ').replace(/\(\d+절에 포함되어 있음\)/g,'').replace(/\.{2,}/g,' ').replace(/[{}\[\]]/g,'').trim();}
+
+function firstUnread(b){const bk=BIBLE_BOOKS[b-1];for(let c=1;c<=bk.chapters;c++)if(!S.bits[ix(b,c)])return c;return 1;}
+function openBook(b){openReader(b,firstUnread(b));}
+function openContinue(){
+  const p=(ls('cm_bible_pos')||'').split('_').map(Number);
+  if(p.length===2&&p[0]>=1&&p[0]<=66&&p[1]>=1&&p[1]<=BIBLE_BOOKS[p[0]-1].chapters){
+    if(!S.bits[ix(p[0],p[1])])return openReader(p[0],p[1]);
+    const n=nextOf(p[0],p[1]);if(n)return openReader(n[0],n[1]);
+  }
+  for(let i=0;i<TOTAL_CHAPTERS;i++)if(!S.bits[i]){for(const bk of BIBLE_BOOKS){if(i<OFF[bk.id]+bk.chapters)return openReader(bk.id,i-OFF[bk.id]+1);}}
+  openReader(1,1);
+}
+function openReader(b,c){stopTTS();R.mode=null;$('rdFin').classList.add('hidden');R.b=b;R.c=c;$('reader').classList.remove('hidden');document.body.style.overflow='hidden';$('rdPicker').classList.add('hidden');renderReader();}
+function closeReader(){stopTTS();R.mode=null;$('rdFin').classList.add('hidden');$('reader').classList.add('hidden');if($('msb').classList.contains('hidden'))document.body.style.overflow='';else renderMsb();}
+function fillPicker(){
+  const sb=$('rdBook');if(!sb.options.length)sb.innerHTML=BIBLE_BOOKS.map(b=>'<option value="'+b.id+'">'+b.name+'</option>').join('');
+  sb.value=R.b;const n=BIBLE_BOOKS[R.b-1].chapters;let h='';for(let c=1;c<=n;c++)h+='<option value="'+c+'">'+c+(R.b===19?'편':'장')+(S.bits[ix(R.b,c)]?' ✓':'')+'</option>';$('rdCh').innerHTML=h;$('rdCh').value=R.c;
+}
+function markBtn(){if(R.mode){const m=$('rdMark');m.innerHTML='<i class="fa-solid fa-check mr-1"></i>다 읽음';m.className='h-12 shrink-0 px-3 rounded-xl text-sm font-bold bg-amber-400 text-slate-900';return;}const on=S.bits[ix(R.b,R.c)],m=$('rdMark');m.innerHTML=on?'<i class="fa-solid fa-check mr-1"></i>읽음':'읽음 표시';m.className='h-12 shrink-0 px-3 rounded-xl text-sm font-bold '+(on?'bg-emerald-500 text-white':'border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300');}
+function setRead(on){const i=ix(R.b,R.c);if(S.bits[i]===on)return;S.bits[i]=on;push(i,on);renderGrid();updateStats();markBtn();fillPicker();}
+async function renderReader(){
+  $('rdTitle').textContent=R.mode?('매일성경 '+msbShort(R.mode.p)+(R.mode.seg.length>1?' · '+chName(R.b,R.c):'')):chName(R.b,R.c);
+  $('rdGae').href='https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book='+BSK[R.b-1]+'&chap='+R.c;
+  $('rdPrev').disabled=!prevOf(R.b,R.c);$('rdNext').disabled=!nextOf(R.b,R.c);$('rdPrev').style.opacity=prevOf(R.b,R.c)?1:.35;$('rdNext').style.opacity=nextOf(R.b,R.c)?1:.35;
+  if(R.mode){const a=R.mode.si>0,z=R.mode.si<R.mode.seg.length-1;$('rdPrev').disabled=!a;$('rdNext').disabled=!z;$('rdPrev').style.opacity=a?1:.35;$('rdNext').style.opacity=z?1:.35;}
+  fillPicker();markBtn();rateBtn();playBtn();verBar();
+  const body=$('rdBody');body.style.fontSize=R.size+'px';
+  body.innerHTML='<p class="text-center text-slate-400 py-16 text-base"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>말씀을 불러오는 중…</p>';
+  const my=++R.gen;R.v=[];R.i=-1;R.au=null;R.auDone=true;R.auP=null;
+  try{
+    const ver=rdVer(),v=await getCh(R.b,R.c,ver);if(my!==R.gen)return;
+    R.v=v;R.au=null;if(ver==='easy'){R.auDone=true;R.auP=null;}else{R.auDone=false;R.auP=getAu(R.b,R.c).then(a=>{if(my===R.gen)R.au=a;}).catch(()=>{}).finally(()=>{if(my===R.gen)R.auDone=true;});}if(R.mode){const sg=R.mode.seg[R.mode.si];R.startI=sg.a-1;R.endI=Math.min(sg.z,v.length)-1;}else{R.startI=0;R.endI=v.length-1;}body.innerHTML=v.map((t,i)=>(i<R.startI||i>R.endI)?'':'<p class="vs" data-i="'+i+'"><span class="vn">'+(i+1)+'</span>'+vHtml(t)+'</p>').join('');
+    if(R.mode)msbMemo(body);$('rdScroll').scrollTop=0;if(!R.mode)ls('cm_bible_pos',R.b+'_'+R.c);
+    const n=nextOf(R.b,R.c);if(n)setTimeout(()=>getCh(n[0],n[1]).catch(()=>{}),800);
+    if(R.playing)speakFrom(R.startI);
+  }catch(e){
+    if(my!==R.gen)return;R.playing=false;playBtn();
+    body.innerHTML='<div class="text-center text-slate-400 py-16 text-base">말씀을 불러오지 못했습니다.<br><button id="rdRetry" class="mt-4 px-5 py-2.5 rounded-xl navy text-white font-bold text-sm">다시 불러오기</button></div>';
+    $('rdRetry').onclick=renderReader;
+  }
+}
+function highlight(){
+  $('rdBody').querySelectorAll('.vs.now').forEach(e=>e.classList.remove('now'));
+  if(R.i<0)return;const el=$('rdBody').querySelector('.vs[data-i="'+R.i+'"]');if(!el)return;el.classList.add('now');
+  const sc=$('rdScroll'),top=el.offsetTop-sc.clientHeight*0.3;if(el.offsetTop<sc.scrollTop+40||el.offsetTop+el.offsetHeight>sc.scrollTop+sc.clientHeight-40)sc.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+}
+function playBtn(){$('rdPlay').innerHTML=R.playing?'<i class="fa-solid fa-pause mr-1.5"></i>멈춤':'<i class="fa-solid fa-volume-high mr-1.5"></i>'+(R.i>0?'이어 듣기':'듣기');}
+function rateBtn(){$('rdRate').textContent=R.rate.toFixed(1)+'배';}
+
+/* 음성: 앱(v2.6 이상)은 휴대폰 음성 엔진, 그 밖에는 브라우저 음성 */
+let koV=null,ttsPoll=null,startWatch=null;
+function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));koV=vs.find(v=>/google|yuna|유나|heami|sunhi|injoon/i.test(v.name))||vs[0]||null;}
+if(window.speechSynthesis){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice);}catch(e){}}
+function ttsFail(msg){R.playing=false;R.seq++;clearInterval(ttsPoll);clearTimeout(startWatch);playBtn();toast(msg||'이 화면에서는 음성이 나오지 않습니다. 휴대폰 인터넷 창이나 최신 앱(v2.6)에서 열어 주세요.');}
+function stopTTS(){R.playing=false;R.seq++;try{if(AU)AU.pause();}catch(e){}clearInterval(ttsPoll);clearTimeout(startWatch);try{if(APP_TTS)ChungmanApp.ttsStop();else if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}if($('rdPlay'))playBtn();}
+function speakFrom(i){
+  if(!R.v.length)return;
+  if(!R.auDone&&R.auP){R.playing=true;playBtn();const g=R.gen;R.auP.then(()=>{if(g===R.gen&&R.playing)speakFrom(i);});return;}
+  if(R.au)return auFrom(i);
+  R.playing=true;const seq=++R.seq;R.i=i;highlight();playBtn();
+  if(i>R.endI)return chapterDone();
+  const t=sayText(R.v[i]);if(!t)return speakFrom(i+1);
+  const next=()=>{if(seq!==R.seq||!R.playing)return;speakFrom(i+1);};
+  if(APP_TTS){
+    const id='u'+seq;try{ChungmanApp.ttsSpeak(t,R.rate,id);}catch(e){return ttsFail();}
+    clearInterval(ttsPoll);ttsPoll=setInterval(()=>{let st='';try{st=String(ChungmanApp.ttsDone());}catch(e){}
+      if(st===id){clearInterval(ttsPoll);next();}else if(st==='err:'+id){clearInterval(ttsPoll);ttsFail('휴대폰의 음성 읽기(TTS)를 쓸 수 없습니다. 설정 → 접근성 → 텍스트 음성 변환에서 한국어를 확인해 주세요.');}},250);
+    return;
+  }
+  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return ttsFail();
+  try{speechSynthesis.cancel();}catch(e){}
+  const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=R.rate;if(koV)u.voice=koV;
+  let started=false;u.onstart=()=>{started=true;clearTimeout(startWatch);};
+  u.onend=next;u.onerror=e=>{if(seq!==R.seq)return;if(e&&(e.error==='interrupted'||e.error==='canceled'))return;ttsFail();};
+  window.__cmU=u;speechSynthesis.speak(u);
+  clearTimeout(startWatch);if(i===0||!started)startWatch=setTimeout(()=>{if(seq===R.seq&&!started&&!speechSynthesis.speaking)ttsFail();},4000);
+}
+/* AI 음성·녹음 파일 재생 (구글 드라이브 mp3) — 없으면 기계 음성 */
+
+/* 2026-12-14 받은 음성·음원은 기기에 저장(다시 들을 때 서버에 안 감) + 서버가 바쁘면 잠시 뒤 다시 받기 */
+const ADB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('cm_audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}}));},
+  idx(){try{return JSON.parse(localStorage.getItem('cm_aidx')||'{}');}catch(e){return {};}},
+  sidx(o){try{localStorage.setItem('cm_aidx',JSON.stringify(o));}catch(e){}},
+  async get(k){try{const d=await this.open();const b=await new Promise(ok=>{const q=d.transaction('a').objectStore('a').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);});if(b){const o=this.idx();o[k]=Date.now();this.sidx(o);}return b;}catch(e){return null;}},
+  async put(k,blob,lim){try{const d=await this.open();await new Promise(ok=>{const tx=d.transaction('a','readwrite');tx.objectStore('a').put(blob,k);tx.oncomplete=ok;tx.onerror=ok;tx.onabort=ok;});
+    const o=this.idx();o[k]=Date.now();const pre=k.slice(0,2),ks=Object.keys(o).filter(x=>x.slice(0,2)===pre).sort((x,y)=>o[x]-o[y]);
+    const del=ks.slice(0,Math.max(0,ks.length-(lim||40)));if(del.length){const tx=d.transaction('a','readwrite');del.forEach(x=>{tx.objectStore('a').delete(x);delete o[x];});}this.sidx(o);}catch(e){}}};
+async function retry(fn,n){let e;for(let i=0;i<(n||3);i++){try{return await fn();}catch(x){e=x;if(i<(n||3)-1)await new Promise(r=>setTimeout(r,1200*(i+1)+Math.random()*900));}}throw e;}
+function b64Blob(d,m){const b=atob(d),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:m||'audio/mpeg'});}
+let AU=null;const AUI={};
+function getAu(b,c){const k=b+'_'+c;if(k in AUI)return Promise.resolve(AUI[k]);return call('api_audioInfo',b,c).then(r=>{AUI[k]=(r&&r.id)?r:null;return AUI[k];});}
+function auBytes(a){if(a.url)return Promise.resolve(a.url);const key='b_'+a.id;
+  return ADB.get(key).then(bl=>{if(bl){a.url=URL.createObjectURL(bl);return a.url;}
+    return retry(()=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),60000);
+      return fetch(EXEC,{method:'POST',body:JSON.stringify({fn:'api_audio',args:[a.id]}),credentials:'omit',signal:c.signal}).then(r=>r.json()).then(j=>{clearTimeout(t);if(!j||!j.d)throw j;return b64Blob(j.d,j.m);});},3)
+    .then(bl=>{ADB.put(key,bl,40);a.url=URL.createObjectURL(bl);return a.url;});});}
+function auTick(){if(!AU||!R.playing||!R.au||!R.au.t||AU._seq!==R.seq)return;const t=AU.currentTime+0.05,T=R.au.t;let k=0;while(k+1<T.length&&T[k+1]<=t)k++;if(k>R.endI){try{AU.pause();}catch(e){}R.i=R.endI;return chapterDone();}if(k!==R.i){R.i=k;highlight();}}
+async function auFrom(i){
+  R.playing=true;const seq=++R.seq;R.i=i;highlight();playBtn();
+  if(i>R.endI)return chapterDone();
+  const a=R.au;
+  try{
+    if(!a.url)toast('음성 파일을 불러오는 중입니다…');
+    const url=await auBytes(a);if(seq!==R.seq||!R.playing)return;
+    if(!AU){AU=new Audio();AU.preload='auto';AU.addEventListener('timeupdate',auTick);AU.addEventListener('ended',()=>{if(R.playing&&AU._seq===R.seq)chapterDone();});}
+    AU._seq=seq;if(AU.src!==url){AU.src=url;await new Promise((ok,no)=>{AU.onloadedmetadata=ok;AU.onerror=no;});}
+    AU.playbackRate=R.rate;AU.currentTime=(a.t&&i>0)?(a.t[i]||0):0;await AU.play();
+  }catch(e){if(seq!==R.seq)return;R.au=null;speakFrom(i);}
+}
+function chapterDone(){if(R.mode)return segDone();
+  if(!S.bits[ix(R.b,R.c)]){setRead(true);toast(chName(R.b,R.c)+' — 끝까지 들으셨네요. 읽음으로 표시했습니다.');}
+  const n=nextOf(R.b,R.c);
+  if($('rdCont').checked&&n){R.b=n[0];R.c=n[1];renderReader();}
+  else{R.playing=false;R.i=-1;highlight();playBtn();}
+}
+$('rdPlay').onclick=()=>{if(R.playing){const k=R.i;stopTTS();R.i=k;playBtn();}else speakFrom(R.i>R.startI&&R.i<=R.endI?R.i:R.startI);};
+$('rdRate').onclick=()=>{R.rate=RATES[(RATES.indexOf(R.rate)+1)%RATES.length]||1;ls('cm_rd_rate',String(R.rate));rateBtn();if(R.playing){const k=R.i;stopTTS();speakFrom(k);}};
+$('rdBody').addEventListener('click',e=>{const p=e.target.closest('.vs');if(!p||!R.playing)return;stopTTS();speakFrom(+p.dataset.i);});
+$('rdPrev').onclick=()=>{if(R.mode){if(R.mode.si>0){const pl=R.playing;stopTTS();R.mode.si--;R.c=R.mode.seg[R.mode.si].c;R.playing=pl;renderReader();}return;}const p=prevOf(R.b,R.c);if(p){const pl=R.playing;stopTTS();R.b=p[0];R.c=p[1];R.playing=pl;renderReader();}};
+$('rdNext').onclick=()=>{if(R.mode){if(R.mode.si<R.mode.seg.length-1){const pl=R.playing;stopTTS();R.mode.si++;R.c=R.mode.seg[R.mode.si].c;R.playing=pl;renderReader();}return;}const n=nextOf(R.b,R.c);if(n){const pl=R.playing;stopTTS();R.b=n[0];R.c=n[1];R.playing=pl;renderReader();}};
+$('rdMark').onclick=()=>{if(R.mode){segDone(true);return;}const on=!S.bits[ix(R.b,R.c)];setRead(on);toast(on?chName(R.b,R.c)+' 읽음으로 표시했습니다':'읽음 표시를 지웠습니다');};
+$('rdClose').onclick=closeReader;
+$('rdVer').addEventListener('click',e=>{const x=e.target.closest('[data-ver]');if(!x||!R.mode||x.dataset.ver===rdVer())return;const pl=R.playing;stopTTS();R.i=-1;ls('cm_msb_ver',x.dataset.ver);R.playing=pl;renderReader();toast(x.dataset.ver==='easy'?'쉬운성경으로 읽습니다':'개역개정으로 읽습니다');});
+$('rdPick').onclick=()=>R.mode?0:$('rdPicker').classList.toggle('hidden');
+$('rdBook').onchange=()=>{const b=+$('rdBook').value;stopTTS();R.b=b;R.c=1;renderReader();};
+$('rdCh').onchange=()=>{stopTTS();R.c=+$('rdCh').value;renderReader();$('rdPicker').classList.add('hidden');};
+$('rdSmall').onclick=()=>{R.size=Math.max(15,R.size-2);ls('cm_rd_size',String(R.size));$('rdBody').style.fontSize=R.size+'px';};
+$('rdBig').onclick=()=>{R.size=Math.min(30,R.size+2);ls('cm_rd_size',String(R.size));$('rdBody').style.fontSize=R.size+'px';};
+$('readBtn').onclick=openContinue;
+document.addEventListener('keydown',e=>{if($('reader').classList.contains('hidden'))return;if(e.key==='Escape')closeReader();});
+
+/* ── 매일성경 진도표 · 묵상나눔 (2026-11-10) ── */
+const MSB={"plan":[["2026-11-01","고린도후서 1:1-1:11",47,1,1,1,11],["2026-11-02","고린도후서 1:12-1:22",47,1,12,1,22],["2026-11-03","고린도후서 1:23-2:17",47,1,23,2,17],["2026-11-04","고린도후서 3:1-3:18",47,3,1,3,18],["2026-11-05","고린도후서 4:1-4:18",47,4,1,4,18],["2026-11-06","고린도후서 5:1-5:10",47,5,1,5,10],["2026-11-07","고린도후서 5:11-5:21",47,5,11,5,21],["2026-11-08","고린도후서 6:1-7:1",47,6,1,7,1],["2026-11-09","고린도후서 7:2-7:16",47,7,2,7,16],["2026-11-10","고린도후서 8:1-8:15",47,8,1,8,15],["2026-11-11","고린도후서 8:16-8:24",47,8,16,8,24],["2026-11-12","고린도후서 9:1-9:15",47,9,1,9,15],["2026-11-13","고린도후서 10:1-10:18",47,10,1,10,18],["2026-11-14","고린도후서 11:1-11:15",47,11,1,11,15],["2026-11-15","고린도후서 11:16-11:33",47,11,16,11,33],["2026-11-16","고린도후서 12:1-12:13",47,12,1,12,13],["2026-11-17","고린도후서 12:14-12:21",47,12,14,12,21],["2026-11-18","고린도후서 13:1-13:13",47,13,1,13,13],["2026-11-19","시편 20:1-20:9",19,20,1,20,9],["2026-11-20","시편 21:1-21:13",19,21,1,21,13],["2026-11-21","시편 22:1-22:21",19,22,1,22,21],["2026-11-22","시편 22:22-22:31",19,22,22,22,31],["2026-11-23","시편 23:1-23:6",19,23,1,23,6],["2026-11-24","시편 24:1-24:10",19,24,1,24,10],["2026-11-25","시편 25:1-25:22",19,25,1,25,22],["2026-11-26","이사야 40:1-40:11",23,40,1,40,11],["2026-11-27","이사야 40:12-40:31",23,40,12,40,31],["2026-11-28","이사야 41:1-41:20",23,41,1,41,20],["2026-11-29","이사야 41:21-41:29",23,41,21,41,29],["2026-11-30","이사야 42:1-42:25",23,42,1,42,25],["2026-12-01","이사야 43:1-43:13",23,43,1,43,13],["2026-12-02","이사야 43:14-43:28",23,43,14,43,28],["2026-12-03","이사야 44:1-44:20",23,44,1,44,20],["2026-12-04","이사야 44:21-45:7",23,44,21,45,7],["2026-12-05","이사야 45:8-45:17",23,45,8,45,17],["2026-12-06","이사야 45:18-45:25",23,45,18,45,25],["2026-12-07","이사야 46:1-46:13",23,46,1,46,13],["2026-12-08","이사야 47:1-47:15",23,47,1,47,15],["2026-12-09","이사야 48:1-48:11",23,48,1,48,11],["2026-12-10","이사야 48:12-48:22",23,48,12,48,22],["2026-12-11","이사야 49:1-49:13",23,49,1,49,13],["2026-12-12","이사야 49:14-50:3",23,49,14,50,3],["2026-12-13","이사야 50:4-51:8",23,50,4,51,8],["2026-12-14","이사야 51:9-51:16",23,51,9,51,16],["2026-12-15","이사야 51:17-52:12",23,51,17,52,12],["2026-12-16","이사야 52:13-53:12",23,52,13,53,12],["2026-12-17","이사야 54:1-54:17",23,54,1,54,17],["2026-12-18","이사야 55:1-55:13",23,55,1,55,13],["2026-12-19","이사야 56:1-56:8",23,56,1,56,8],["2026-12-20","이사야 56:9-57:13",23,56,9,57,13],["2026-12-21","이사야 57:14-57:21",23,57,14,57,21],["2026-12-22","이사야 58:1-58:14",23,58,1,58,14],["2026-12-23","이사야 59:1-59:21",23,59,1,59,21],["2026-12-24","이사야 60:1-60:22",23,60,1,60,22],["2026-12-25","이사야 61:1-61:11",23,61,1,61,11],["2026-12-26","이사야 62:1-62:12",23,62,1,62,12],["2026-12-27","이사야 63:1-63:14",23,63,1,63,14],["2026-12-28","이사야 63:15-64:12",23,63,15,64,12],["2026-12-29","이사야 65:1-65:16",23,65,1,65,16],["2026-12-30","이사야 65:17-65:25",23,65,17,65,25],["2026-12-31","이사야 66:1-66:24",23,66,1,66,24]],"guide":{"2026-11-01":["환난 중에 위로하시는 하나님은 우리를 위로하는 사람으로 세우십니다.",["요즘 내가 받은 하나님의 위로는 무엇입니까?","그 위로로 누구를 위로할 수 있을까요?"],"바울은 아시아에서 살 소망까지 끊어질 만한 환난을 겪었다고 고백합니다. 그러나 그 끝에서 만난 분은 '모든 위로의 하나님'이셨습니다. 하나님은 우리를 위로하실 때 거기서 멈추지 않으시고, 그 위로를 들고 다른 환난 당한 사람에게 가게 하십니다. 고난은 나를 고립시키는 벽이 아니라 이웃과 이어지는 통로가 됩니다. 우리를 건지신 하나님께서 앞으로도 건지실 것을 믿고, 서로를 위해 기도로 돕는 공동체가 되기를 바랍니다."],"2026-11-02":["하나님의 약속은 그리스도 안에서 모두 \"예\"가 됩니다.",["내 말과 계획에 \"예\"와 \"아니오\"가 정직합니까?","그리스도 안에서 이루어진 약속 하나를 붙들어 봅시다."],"고린도 교인들은 방문 계획을 바꾼 바울을 두고 말이 가볍다고 비난했습니다. 바울은 자신의 말이 하나님의 신실하심에 뿌리를 두고 있다고 답합니다. 하나님의 모든 약속은 그리스도 안에서 '예'가 되었고, 우리는 그분을 통해 '아멘'으로 응답합니다. 하나님은 우리에게 기름을 부으시고 인을 치시며 보증으로 성령을 주셨습니다. 내 약속이 가벼워질 때마다 결코 변하지 않는 하나님의 약속을 다시 붙듭시다."],"2026-11-03":["용서는 공동체를 지키고, 성도는 그리스도의 향기로 살아갑니다.",["내가 용서하고 위로해야 할 사람은 누구입니까?","오늘 나의 삶에서 그리스도의 향기가 나려면?"],"바울은 고린도 교회를 아프게 하지 않으려고 방문을 미루고 눈물로 편지를 썼습니다. 그 편지로 근심하게 된 한 사람이 회개하자, 이제는 그를 용서하고 위로하며 사랑을 나타내라고 권합니다. 용서하지 않는 공동체는 사탄에게 틈을 내주게 됩니다. 이어서 바울은 복음을 전하는 삶을 그리스도의 개선 행렬과 향기에 비유합니다. 우리의 말과 삶이 어떤 이에게는 생명의 향기가 되도록 하나님 앞에서 진실하게 살아갑시다."],"2026-11-04":["새 언약의 영광은 수건을 벗기고 우리를 주의 형상으로 바꾸십니다.",["말씀 앞에서 내 마음의 수건은 무엇입니까?","영광에서 영광으로 변화되고 싶은 부분은?"],"바울은 사람의 추천서가 아니라 성령으로 마음에 쓰인 '그리스도의 편지'인 성도들 자체가 자신의 사역을 증명한다고 말합니다. 돌판에 새긴 옛 언약도 영광이 있었지만, 생명을 주는 성령의 새 언약은 훨씬 더 큰 영광이 있습니다. 모세의 얼굴을 가린 수건처럼, 마음의 수건은 주께로 돌아갈 때에야 벗겨집니다. 성령께서는 수건 벗은 얼굴로 주의 영광을 바라보는 우리를 날마다 주의 형상으로 바꾸어 가십니다."],"2026-11-05":["질그릇 같은 우리 안에 복음의 보배가 담겼습니다.",["내 연약함 속에서 드러난 하나님의 능력은?","보이지 않는 영원한 것을 바라보는 연습은 무엇일까요?"],"복음을 전하는 이는 낙심하지 않습니다. 사역이 하나님의 긍휼로 받은 것이기 때문입니다. 우리는 깨지기 쉬운 질그릇이지만, 그 안에 그리스도의 영광이라는 보배가 담겨 있습니다. 그래서 사방으로 욱여쌈을 당해도 싸이지 않고, 넘어져도 망하지 않습니다. 겉사람은 낡아지나 속사람은 날로 새로워집니다. 잠깐의 가벼운 환난이 영원한 영광을 이루어 감을 믿고, 보이지 않는 것을 바라보며 오늘을 견딥시다."],"2026-11-06":["땅의 장막이 무너져도 하늘의 집이 우리를 기다립니다.",["나는 주를 기쁘시게 하는 것을 삶의 목표로 삼고 있습니까?","그리스도의 심판대를 생각할 때 고쳐야 할 것은?"],"바울은 우리 몸을 언젠가 걷힐 '땅의 장막'에 비유합니다. 그러나 하나님은 손으로 짓지 않은 영원한 집을 예비하셨고, 그 보증으로 성령을 주셨습니다. 그래서 성도는 몸으로 있든지 떠나든지 주를 기쁘시게 하는 것을 삶의 목표로 삼습니다. 모든 사람은 그리스도의 심판대 앞에 서게 됩니다. 이 사실은 우리를 두렵게만 하는 것이 아니라, 오늘 하루를 더 진지하고 성실하게 살게 합니다."],"2026-11-07":["그리스도 안에 있으면 새 피조물이며, 화목하게 하는 직분을 받았습니다.",["그리스도의 사랑이 나를 강권하는 일은 무엇입니까?","하나님과 화목하도록 내가 초청할 사람은?"],"그리스도께서 모든 사람을 위해 죽으셨으니, 이제 우리는 자신을 위해 살지 않고 우리를 위해 죽으시고 다시 사신 분을 위해 삽니다. 그리스도 안에 있으면 새로운 피조물입니다. 하나님은 죄를 알지도 못하신 분을 우리 대신 죄로 삼으시고, 우리를 그 안에서 하나님의 의가 되게 하셨습니다. 이 화목의 복음을 받은 우리는 이제 그리스도를 대신한 사신으로서 '하나님과 화목하라'고 이웃을 초청합니다."],"2026-11-08":["지금은 은혜 받을 만한 때이니, 하나님을 두려워하며 거룩함을 이루어 갑시다.",["미루고 있는 순종은 무엇입니까?","내 삶에서 구별해야 할 멍에는 없습니까?"],"바울은 '지금은 은혜 받을 만한 때요, 구원의 날'이라고 외칩니다. 그는 환난과 궁핍, 매 맞음과 갇힘 속에서도 성령과 거짓 없는 사랑으로 사역했습니다. 근심하는 자 같으나 항상 기뻐하고, 가난한 자 같으나 많은 사람을 부요하게 했습니다. 이어서 믿지 않는 자와 멍에를 같이 메지 말라고 권합니다. 우리는 살아 계신 하나님의 성전이기에, 하나님을 두려워하는 가운데 거룩함을 온전히 이루어 갑니다."],"2026-11-09":["하나님의 뜻대로 하는 근심은 후회 없는 회개와 구원에 이르게 합니다.",["최근 나를 아프게 한 말씀이나 권면이 있습니까?","세상 근심과 하나님의 뜻대로 하는 근심을 구별해 봅시다."],"마게도냐에서 육체도 편치 못하고 두려움에 싸였던 바울을 하나님은 디도의 도착으로 위로하셨습니다. 디도는 고린도 교인들이 바울의 편지를 받고 근심하며 회개했다는 소식을 가져왔습니다. 하나님의 뜻대로 하는 근심은 후회할 것이 없는 회개를 이루어 구원에 이르게 합니다. 반면 세상 근심은 사망을 이룹니다. 아픈 말씀이 나를 하나님께로 돌이키게 한다면, 그 아픔은 은혜의 시작입니다."],"2026-11-10":["부요하신 그리스도께서 가난해지심으로 우리를 부요하게 하셨습니다.",["내가 받은 은혜는 나눔으로 흘러가고 있습니까?","형편대로 시작할 수 있는 섬김은 무엇입니까?"],"마게도냐 교회들은 극심한 가난 속에서도 넘치는 기쁨으로 힘에 지나도록 연보했습니다. 그들은 먼저 자신을 주께 드렸고, 그다음에 형제들을 섬겼습니다. 바울은 그 근거를 그리스도께 둡니다. 부요하신 주께서 우리를 위해 가난하게 되셔서 우리를 부요하게 하셨습니다. 나눔은 억지로 짜내는 의무가 아니라 받은 은혜가 흘러넘치는 결과입니다. 할 수 있는 만큼, 그러나 마음을 다해 나누는 삶을 시작합시다."],"2026-11-11":["주 앞에서뿐 아니라 사람 앞에서도 선한 일을 조심하여 행합니다.",["맡은 일을 투명하고 정직하게 하고 있습니까?","함께 섬기는 동역자를 위해 기도합시다."],"바울은 연보를 전달할 디도와 두 형제를 보내며 그들의 신실함을 소개합니다. 그는 이 큰 헌금을 다루면서 누구에게도 비방을 받지 않도록 조심했습니다. 주 앞에서만이 아니라 사람 앞에서도 선한 일을 도모하려 한 것입니다. 하나님의 일은 바른 동기만큼이나 투명한 과정도 중요합니다. 함께 섬기는 동역자들을 존중하고, 교회의 재정과 맡은 일을 정직하게 다루는 것이 복음을 아름답게 합니다."],"2026-11-12":["하나님은 즐겨 내는 자를 사랑하시며 모든 은혜를 넘치게 하십니다.",["나는 인색함이나 억지로 드리고 있지는 않습니까?","말할 수 없는 그분의 은사에 감사를 고백해 봅시다."],"적게 심는 자는 적게 거두고 많이 심는 자는 많이 거둡니다. 하나님은 인색함이나 억지가 아니라 즐겨 내는 자를 사랑하십니다. 하나님은 모든 은혜를 넘치게 하셔서 우리가 착한 일에 넉넉하게 하십니다. 성도의 나눔은 가난한 이들의 필요를 채울 뿐 아니라, 많은 사람이 하나님께 감사하게 만듭니다. 이 모든 나눔의 근원은 '말할 수 없는 은사', 곧 하나님께서 주신 그리스도이십니다."],"2026-11-13":["모든 생각을 사로잡아 그리스도께 복종시키고, 주 안에서만 자랑합니다.",["나를 사로잡고 있는 생각의 진은 무엇입니까?","내가 자랑하고 싶은 것을 주께 내려놓아 봅시다."],"바울은 그리스도의 온유와 관용으로 권면하며, 우리의 싸움이 육신의 무기가 아니라 하나님의 능력으로 하는 싸움이라고 말합니다. 하나님을 대적하는 모든 이론과 높아진 생각을 무너뜨리고, 모든 생각을 사로잡아 그리스도께 복종시킵니다. 거짓 사도들은 자기를 칭찬하며 남과 비교했지만, 바울은 주께서 정해 주신 분량을 따라 일했습니다. 자랑하는 자는 주 안에서 자랑해야 합니다. 옳다 인정받는 이는 주께서 칭찬하시는 사람입니다."],"2026-11-14":["성도는 정결한 신부로 그리스도께 드려집니다. 다른 복음을 분별합시다.",["내 신앙이 그리스도에 대한 순수함에서 멀어지지 않았습니까?","그럴듯하지만 복음과 다른 가르침을 분별하고 있습니까?"],"바울은 고린도 교회를 한 남편 그리스도께 드릴 정결한 처녀로 중매하였기에 하나님의 열심으로 그들을 위해 열심을 냅니다. 뱀이 하와를 미혹했듯, 다른 예수와 다른 복음이 교회를 그리스도에 대한 순수함에서 떠나게 할까 두려워합니다. 거짓 사도들은 의의 일꾼처럼 가장하지만, 사탄도 자신을 광명의 천사로 가장합니다. 그럴듯함이 아니라 복음의 진리로 분별하는 지혜가 필요합니다."],"2026-11-15":["바울은 고난과 약함을 자랑했습니다. 약함 속에 주님이 일하십니다.",["내가 감추고 싶은 약함은 무엇입니까?","교회를 위한 염려를 기도로 바꾸고 있습니까?"],"바울은 어쩔 수 없이 '어리석은 자처럼' 자랑을 늘어놓습니다. 그러나 그가 자랑한 것은 업적이 아니라 매 맞음과 옥에 갇힘, 파선과 굶주림, 그리고 날마다 마음을 누르는 교회를 위한 염려였습니다. 다메섹에서 광주리를 타고 성벽을 내려온 초라한 장면까지 고백합니다. 바울은 자기의 약함을 자랑했습니다. 약함을 감추지 않을 때, 그 자리에서 일하시는 분이 내가 아니라 주님이심이 드러납니다."],"2026-11-16":["\"내 은혜가 네게 족하다\" — 약할 때 그리스도의 능력이 머뭅니다.",["내 육체의 가시는 무엇입니까?","그 가시를 통해 배운 은혜를 나누어 봅시다."],"바울은 셋째 하늘에 이끌려 간 놀라운 체험이 있었지만, 그것보다 육체의 가시를 이야기합니다. 세 번이나 떠나가게 해 달라고 기도했지만 주님의 대답은 '내 은혜가 네게 족하다'였습니다. 주님의 능력은 약한 데서 온전하여집니다. 그래서 바울은 약함과 고난을 기뻐합니다. 내가 약할 그때에 강하기 때문입니다. 가시가 제거되는 것보다 더 큰 응답은, 그 가시 속에서 그리스도의 능력이 머무는 것입니다."],"2026-11-17":["목자는 성도의 재물이 아니라 성도 자신을 구합니다.",["나는 사람을 대할 때 무엇을 구합니까?","다른 이의 영혼을 위해 기꺼이 허비할 수 있는 것은?"],"바울은 세 번째 방문을 준비하며 고린도 교인들에게 짐을 지우지 않겠다고 말합니다. 그가 구하는 것은 그들의 재물이 아니라 그들 자신이었습니다. 부모가 자녀를 위해 재물을 모으듯, 그는 그들의 영혼을 위해 크게 기뻐하며 자신을 내어 주겠다고 합니다. 동시에 회개하지 않은 죄 때문에 다시 슬퍼하게 될까 염려합니다. 참된 사랑은 상대의 유익을 구하면서도 죄 앞에서는 정직하게 아파합니다."],"2026-11-18":["스스로 믿음에 있는가 시험하고, 온전하게 되며 평안하게 지냅시다.",["나를 돌아볼 때 그리스도께서 내 안에 계심을 확신합니까?","공동체와 화평하기 위해 할 일은 무엇입니까?"],"바울은 두세 증인의 말로 모든 일을 확정하겠다며 엄중하게 경고합니다. 그리스도는 약하심으로 십자가에 못 박히셨으나 하나님의 능력으로 사셨습니다. 그러므로 남을 판단하기 전에 먼저 '너희가 믿음에 있는가 너희 자신을 시험하라'고 권합니다. 바울의 소원은 성도들이 온전하게 되는 것입니다. 마지막으로 기뻐하고, 위로를 받고, 마음을 같이하며 평안할 것을 축복하며 삼위 하나님의 은혜를 빕니다."],"2026-11-19":["어떤 이는 병거, 어떤 이는 말을 의지하나 우리는 여호와의 이름을 자랑합니다.",["오늘 내가 의지하는 \"병거와 말\"은 무엇입니까?","환난 날에 응답하신 경험을 떠올려 봅시다."],"시편 20편은 전쟁에 나가는 왕을 위해 백성이 함께 드리는 기도입니다. 환난 날에 여호와께서 응답하시고 시온에서 붙드시기를 구합니다. 당시 가장 강한 무기는 병거와 말이었지만, 백성은 '우리는 여호와 우리 하나님의 이름을 자랑하리로다'라고 고백합니다. 무엇을 의지하느냐가 결국 서느냐 엎드러지느냐를 가릅니다. 참된 왕이신 그리스도를 위해, 그리고 지도자들을 위해 기도하는 교회가 됩시다."],"2026-11-20":["왕의 기쁨은 여호와의 힘과 구원에서 나옵니다.",["내 기쁨의 근원은 무엇입니까?","받은 복을 하나님께 감사로 돌려 드립시다."],"시편 21편은 20편의 기도가 응답된 뒤의 감사 찬송입니다. 왕은 자기 힘이 아니라 여호와의 힘과 구원으로 기뻐합니다. 하나님은 그의 마음의 소원을 들어주시고 생명과 영광과 존귀를 주셨습니다. 왕이 흔들리지 않는 이유는 지존하신 분의 인자함을 의지하기 때문입니다. 기도의 응답을 받은 뒤에 감사를 잊지 않는 것, 그리고 그 영광을 하나님께 돌리는 것이 신앙의 성숙입니다."],"2026-11-21":["\"내 하나님이여 어찌 나를 버리셨나이까\" — 십자가의 주님을 바라봅니다.",["버림받은 듯한 순간에도 하나님을 부를 수 있습니까?","나 대신 버림받으신 그리스도를 묵상해 봅시다."],"'내 하나님이여 내 하나님이여 어찌 나를 버리셨나이까' — 주님께서 십자가 위에서 이 시를 부르짖으셨습니다. 시인은 조롱과 고통 속에서 버림받은 듯한 절망을 토하면서도 끝까지 '나의 하나님'을 붙듭니다. 손과 발이 찔리고 옷을 제비 뽑는 장면은 그리스도의 고난을 놀랍도록 정확하게 그려 줍니다. 주님이 버림받으셨기에 우리는 결코 버림받지 않습니다. 고통 속에서도 하나님을 향해 부르짖는 것이 믿음입니다."],"2026-11-22":["탄식은 찬송으로 바뀌고, 땅 끝까지 여호와께 돌아옵니다.",["형제들 앞에서 주의 이름을 어떻게 선포할까요?","다음 세대에 전하고 싶은 하나님의 일은?"],"탄식하던 시인의 기도가 22절부터 찬송으로 바뀝니다. 하나님은 곤고한 자의 곤고를 멸시하지 않으시고, 그가 부르짖을 때 들으셨습니다. 이 찬송은 한 사람에게 머물지 않고 회중으로, 땅의 모든 끝으로, 장차 태어날 세대까지 퍼져 나갑니다. 십자가의 고난 뒤에 부활과 열방 구원의 소식이 이어지는 것과 같습니다. '그가 이를 행하셨다'는 소식을 다음 세대에 전하는 것이 우리의 사명입니다."],"2026-11-23":["여호와는 나의 목자시니 내게 부족함이 없습니다.",["지금 나를 인도하시는 목자의 손길을 어디서 봅니까?","사망의 골짜기에서도 함께하신 경험은?"],"다윗은 목자였던 자기 경험으로 하나님을 '나의 목자'라 부릅니다. 목자는 양을 푸른 풀밭과 쉴 만한 물가로 인도하고, 바른 길로 이끌며, 사망의 음침한 골짜기에서도 지팡이와 막대기로 보호합니다. 원수 앞에서 상을 차려 주시고 잔을 넘치게 하시는 분입니다. 부족함이 없다는 고백은 가진 것이 많아서가 아니라 목자가 함께하시기 때문입니다. 선하신 목자 예수님께서 오늘도 나를 따라오십니다."],"2026-11-24":["영광의 왕께서 들어가시니, 손이 깨끗하고 마음이 청결한 자가 서게 됩니다.",["내 마음의 문을 영광의 왕께 열어 드리고 있습니까?","정결하게 해야 할 손과 마음은 무엇입니까?"],"시편 24편은 언약궤를 예루살렘으로 모셔 올 때 부른 노래로 알려져 있습니다. 땅과 거기 충만한 것이 다 여호와의 것입니다. 그러면 누가 여호와의 산에 오를 수 있습니까? 손이 깨끗하며 마음이 청결한 자입니다. 이어서 문들아 머리를 들라, 영광의 왕이 들어가신다고 외칩니다. 우리 스스로는 거룩하지 못하나, 영광의 왕 그리스도께서 우리를 정결하게 하시고 우리 마음에 들어오십니다."],"2026-11-25":["주의 도를 가르쳐 주시고, 주의 이름을 위해 죄를 사하소서.",["오늘 주님께 배우고 싶은 길은 무엇입니까?","고백하고 용서를 구할 죄가 있습니까?"],"시편 25편은 히브리어 알파벳 순서로 지은 기도입니다. 시인은 원수와 수치 앞에서 주를 우러러보며, 주의 길을 보이시고 가르쳐 달라고 구합니다. 젊은 시절의 죄와 허물까지 기억하지 말아 달라고 간청하는 그의 근거는 자기 의가 아니라 '주의 이름'과 '주의 인자하심'입니다. 하나님은 온유한 자를 공의로 지도하시고 그의 도를 가르치십니다. 배우려는 겸손과 용서를 구하는 정직이 함께 갑니다."],"2026-11-26":["\"위로하라 내 백성을\" — 풀은 마르나 하나님의 말씀은 영원합니다.",["내가 붙들고 있는 시들 풀은 무엇입니까?","목자처럼 품으시는 하나님을 묵상해 봅시다."],"이사야 40장부터는 포로 된 백성에게 주시는 위로의 말씀이 시작됩니다. '위로하라 내 백성을'이라는 첫마디는 하나님의 마음을 보여 줍니다. 광야에 길을 예비하라는 외침은 세례 요한을 통해 성취되었습니다. 모든 육체는 풀처럼 시들지만 우리 하나님의 말씀은 영원히 섭니다. 그분은 목자처럼 양 떼를 먹이시고 어린 양을 품에 안으십니다. 시드는 것 대신 영원한 말씀 위에 삶을 세웁시다."],"2026-11-27":["여호와를 앙망하는 자는 새 힘을 얻어 독수리처럼 올라갑니다.",["하나님을 너무 작게 여기고 있지는 않습니까?","지친 나에게 필요한 새 힘을 구합시다."],"하나님은 손바닥으로 바닷물을 헤아리시고 열방을 통의 한 방울처럼 여기시는 분입니다. 어떤 우상도, 어떤 권력자도 그분과 비교할 수 없습니다. 그런데 이스라엘은 '내 길은 여호와께 숨겨졌다'고 원망했습니다. 이사야는 피곤하지 않으시는 창조주께서 피곤한 자에게 능력을 주신다고 답합니다. 여호와를 앙망하는 자는 새 힘을 얻어 독수리가 날개 치며 올라감 같이 달려도 곤비하지 않습니다."],"2026-11-28":["\"두려워 말라 내가 너와 함께 함이라\" — 의로운 오른손이 붙드십니다.",["지금 나를 두렵게 하는 것은 무엇입니까?","벌레 같은 나를 붙드시는 은혜를 고백해 봅시다."],"하나님은 열방을 법정에 세우시고, 동방에서 한 사람을 일으키신 분이 누구냐고 물으십니다. 우상을 만드는 자들은 서로 격려하며 못을 박지만 헛될 뿐입니다. 반면 하나님은 '나의 종 이스라엘, 나의 택한 야곱'을 부르시며 '두려워하지 말라 내가 너와 함께 함이라'고 말씀하십니다. 지렁이 같은 야곱이라도 하나님의 의로운 오른손이 붙드십니다. 메마른 땅에 강을 내시는 분이 우리 하나님이십니다."],"2026-11-29":["우상은 헛되나 하나님은 처음과 나중을 아시고 말씀하십니다.",["내가 미래를 맡기는 대상은 누구입니까?","헛된 것을 의지했던 마음을 돌이켜 봅시다."],"하나님은 우상들에게 장래 일을 말해 보라고 도전하십니다. 그러나 우상들은 아무것도 알지 못하고 아무 일도 할 수 없습니다. 오직 하나님만 처음부터 끝을 알리시고 역사를 이끄십니다. 그분이 북방에서 한 사람을 일으키시는 것도 미리 말씀하셨습니다. 우상을 의지하는 자는 결국 바람과 허무를 붙드는 것입니다. 불확실한 미래 앞에서 우리가 신뢰할 분은 말씀하시고 이루시는 하나님 한 분뿐입니다."],"2026-11-30":["주의 종은 상한 갈대를 꺾지 않고 꺼져가는 심지를 끄지 않으십니다.",["상한 갈대 같은 내 모습을 주께 맡겨 봅시다.","나는 이웃의 연약함을 어떻게 대하고 있습니까?"],"이사야 42장은 '여호와의 종'의 첫 번째 노래입니다. 하나님은 영을 부어 주신 종을 통해 이방에 정의를 베푸십니다. 그는 외치지 않고, 상한 갈대를 꺾지 않으며, 꺼져 가는 등불을 끄지 않습니다. 이 말씀은 예수님 안에서 성취되었습니다(마 12장). 주님은 연약한 자를 짓밟지 않고 다시 일으키십니다. 그러나 보고도 깨닫지 못하는 백성의 영적 맹인됨에 대한 탄식도 함께 기억해야 합니다."],"2026-12-01":["\"내가 너를 구속하였고 너를 지명하여 불렀나니 너는 내 것이라.\"",["하나님이 내 이름을 부르신다는 사실이 어떤 위로가 됩니까?","나는 어디에서 하나님의 증인으로 서 있습니까?"],"'야곱아 너를 창조하신 여호와께서 말씀하신다.' 하나님은 우리를 지으셨을 뿐 아니라 구속하셨고, 이름을 불러 '너는 내 것'이라 하셨습니다. 물과 불을 지날 때에도 함께하시겠다고 약속하십니다. 하나님의 눈에 우리는 보배롭고 존귀합니다. 그리고 하나님은 그렇게 사랑하신 백성을 '나의 증인'으로 세우십니다. 나보다 먼저 지음 받은 신도, 나 외에 구원자도 없다는 진리를 세상 앞에서 증언합시다."],"2026-12-02":["하나님은 새 일을 행하시며 광야에 길을, 사막에 강을 내십니다.",["지나간 일에 매여 새 일을 보지 못하고 있지는 않습니까?","나의 허물을 도말하신 은혜에 감사합시다."],"하나님은 바벨론을 심판하시고 백성을 구하실 것을 약속하시며, 옛적 홍해의 기적을 떠올리게 하십니다. 그러나 곧이어 '이전 일을 기억하지 말라, 내가 새 일을 행하리니'라고 하십니다. 광야에 길을, 사막에 강을 내시는 하나님입니다. 그런데 백성은 하나님을 부르지 않고 오히려 죄로 하나님을 수고롭게 했습니다. 그럼에도 하나님은 '나 곧 나는 나를 위하여 네 허물을 도말하는 자'라 말씀하십니다."],"2026-12-03":["하나님 외에 다른 신이 없습니다. 손으로 만든 우상은 헛됩니다.",["내가 만들어 섬기는 현대의 우상은 무엇입니까?","부어 주시는 성령을 구하며 기도합시다."],"하나님은 목마른 땅에 물을 붓듯 자손에게 영을 부어 주시겠다고 약속하십니다. 그리고 '나는 처음이요 나는 마지막이라, 나 외에 다른 신이 없다'고 선언하십니다. 이어지는 우상 제작 장면은 날카로운 풍자입니다. 같은 나무의 반으로는 불을 피워 고기를 굽고, 나머지 반으로 신상을 만들어 절합니다. 우리도 돈, 성공, 사람의 인정을 스스로 만들어 섬길 수 있습니다. 마음의 우상을 분별합시다."],"2026-12-04":["하나님은 고레스까지 들어 쓰시는 역사의 주권자이십니다.",["내 삶의 형편도 하나님의 주권 아래 있음을 믿습니까?","이해되지 않는 일 앞에서 무엇을 고백하겠습니까?"],"하나님은 이스라엘의 죄를 빽빽한 구름처럼 없이하셨으니 '내게로 돌아오라'고 초청하십니다. 하늘과 땅이 노래할 일입니다. 놀랍게도 하나님은 아직 태어나지도 않은 페르시아 왕 고레스의 이름을 부르시며 그를 통해 예루살렘을 회복하실 것을 말씀하십니다. 빛도 어둠도, 평안도 환난도 하나님의 주권 아래 있습니다. 이해되지 않는 상황에서도 역사를 다스리시는 하나님을 신뢰합시다."],"2026-12-05":["토기장이 앞에서 진흙이 따질 수 없습니다. 하나님의 지혜를 신뢰합니다.",["하나님께 불평하고 있는 일이 있습니까?","숨어 계신 듯한 하나님을 믿음으로 바라봅시다."],"하늘이여 의를 비처럼 내리라는 기도와 함께, 토기장이와 진흙의 비유가 나옵니다. 진흙이 토기장이에게 '무엇을 만드느냐'고 따질 수 없듯, 피조물은 창조주의 지혜를 판단할 수 없습니다. 하나님은 고레스를 의로 일으켜 값없이 포로를 놓아 보내게 하실 것입니다. 이방인들도 '하나님이 과연 당신 가운데 계시다'고 고백하게 됩니다. 때로 숨어 계신 듯해도 하나님은 구원자이십니다."],"2026-12-06":["\"땅의 모든 끝이여 내게로 돌이켜 구원을 받으라.\"",["나는 구원의 초청을 누구에게 전하고 있습니까?","모든 무릎이 꿇을 그날을 바라보며 기도합시다."],"하나님은 땅을 혼돈하게 창조하지 않으시고 사람이 거주하게 지으셨습니다. 그분은 은밀한 곳에서 말씀하지 않으시고 의와 정직을 말씀하십니다. 그리고 '땅의 모든 끝이여 내게로 돌이켜 구원을 받으라'고 초청하십니다. 모든 무릎이 하나님 앞에 꿇고 모든 혀가 맹세할 날이 옵니다(빌 2장). 하나님의 구원은 한 민족에 갇히지 않습니다. 이 초청을 땅 끝까지 전하는 것이 교회의 선교입니다."],"2026-12-07":["우상은 사람이 업고 다니나, 하나님은 백발이 되기까지 우리를 품고 업으십니다.",["나를 무겁게 하는 짐은 무엇입니까?","평생 나를 업어 오신 하나님을 기억해 봅시다."],"바벨론의 신 벨과 느보는 짐승의 등에 실려 다니는 무거운 짐이 되었습니다. 우상은 사람을 구원하기는커녕 사람에게 업혀 다닙니다. 반대로 하나님은 '배에서 태어남으로부터 내게 안겼고 태에서 남으로부터 내게 업힌 너희여, 너희가 노년에 이르기까지 내가 품을 것이요 백발이 되기까지 내가 업을 것이라'고 하십니다. 내가 업고 다니는 신인가, 나를 업어 주시는 하나님인가를 돌아봅시다."],"2026-12-08":["\"나뿐이라\" 하던 바벨론의 교만은 한순간에 무너집니다.",["내 안에 \"나뿐이라\"는 교만은 없습니까?","의지하던 지혜와 술수를 내려놓아 봅시다."],"'처녀 딸 바벨론'은 왕좌에서 내려와 티끌에 앉게 됩니다. 바벨론은 하나님이 맡기신 백성을 긍휼 없이 대했고, '나뿐이라, 나 외에는 아무도 없도다'라며 영원히 여주인이 될 줄 알았습니다. 그러나 그 교만은 하루 사이에 무너집니다. 그들이 의지하던 술수와 점성술도 아무 힘이 없었습니다. 권력과 지식으로 스스로 높아지는 마음을 경계하고, 하나님 앞에서 낮아지는 자가 됩시다."],"2026-12-09":["하나님은 고난의 풀무로 우리를 연단하십니다. 자기 이름을 위하여.",["지금 지나는 풀무는 무엇입니까?","연단 속에서 하나님의 영광을 구합시다."],"이스라엘은 여호와의 이름으로 맹세하면서도 진실과 공의가 없었습니다. 하나님은 그들의 목이 쇠의 힘줄 같고 이마가 놋 같음을 아셨기에 일들을 미리 알려 우상에게 공을 돌리지 못하게 하셨습니다. 하나님은 백성을 고난의 풀무에서 택하셨습니다. 연단은 버리심이 아니라 정금처럼 만드시는 과정입니다. 그리고 하나님은 자기 이름과 영광을 위하여 백성을 끊어 버리지 않으십니다."],"2026-12-10":["너를 가르쳐 유익하게 하시는 하나님의 말씀에 귀 기울입시다.",["말씀에 순종했다면 누렸을 평강이 있습니까?","내가 떠나야 할 \"바벨론\"은 무엇입니까?"],"처음이요 마지막이신 하나님은 '나는 네게 유익하도록 가르치고 너를 마땅히 행할 길로 인도하는 여호와'라 말씀하십니다. '네가 나의 명령에 주의하였더라면 네 평강이 강과 같았겠고 네 공의가 바다 물결 같았을 것이라'는 탄식에는 아버지의 아픈 사랑이 담겨 있습니다. 그리고 '바벨론에서 나와 갈대아인을 피하라'고 명하십니다. 말씀을 듣고 순종하는 길에 참 평강이 있습니다."],"2026-12-11":["주의 종은 이방의 빛이 되어 땅 끝까지 구원을 베풉니다.",["헛수고처럼 느껴지는 일도 주께 맡기고 있습니까?","복음이 필요한 땅 끝을 위해 기도합시다."],"'여호와의 종'의 두 번째 노래입니다. 종은 태에서부터 부르심을 받았고, 하나님은 그의 입을 날카로운 칼 같게 하셨습니다. 그는 '내가 헛되이 수고하였다'고 탄식하지만 자신의 보상이 하나님께 있음을 믿습니다. 하나님은 그를 야곱의 회복을 넘어 '이방의 빛'으로 삼아 땅 끝까지 구원을 베풀게 하십니다. 그리스도와 그의 몸 된 교회가 맡은 사명이 여기 있습니다."],"2026-12-12":["어머니가 자식을 잊을지라도 하나님은 우리를 손바닥에 새기셨습니다.",["하나님께 잊혔다고 느낀 때가 있습니까?","손바닥에 새기신 사랑을 고백해 봅시다."],"시온은 '여호와께서 나를 버리시며 나를 잊으셨다'고 말했습니다. 하나님은 '여인이 어찌 그 젖 먹는 자식을 잊겠으며… 그들은 혹시 잊을지라도 나는 너를 잊지 아니할 것이라'고 답하십니다. 하나님은 우리를 손바닥에 새기셨습니다. 흩어진 자녀들이 돌아와 성읍이 비좁아질 만큼 회복될 것입니다. 이혼 증서도, 노예 매매 증서도 없다고 하시며 백성을 다시 부르시는 하나님의 사랑을 묵상합시다."],"2026-12-13":["아침마다 깨우쳐 학자처럼 듣게 하시는 주의 말씀을 따릅니다.",["나는 아침마다 말씀을 듣는 귀를 열고 있습니까?","곤고한 자를 말로 도울 수 있는 길은?"],"'여호와의 종'의 세 번째 노래입니다. 주께서 학자의 혀를 주셔서 곤고한 자를 말로 도울 줄 알게 하시고, 아침마다 깨우쳐 학자처럼 알아듣게 하십니다. 종은 거역하지 않고 때리는 자에게 등을, 수염을 뽑는 자에게 뺨을 맡깁니다. 주께서 도우시니 부끄러워하지 않습니다. 이어서 '너희를 떠낸 반석을 생각하라'며 아브라함과 사라를 기억하게 하십니다. 듣는 귀가 먼저 열려야 돕는 혀가 됩니다."],"2026-12-14":["여호와의 팔이 깨어 일하시니, 구속받은 자들이 노래하며 시온에 돌아옵니다.",["사람을 두려워하여 하나님을 잊지 않았습니까?","나를 위로하시는 분을 기억하며 찬송합시다."],"백성은 '여호와의 팔이여 깨소서'라고 부르짖습니다. 옛적 홍해를 가르신 그 팔이 다시 일하시기를 구하는 기도입니다. 하나님은 '너희를 위로하는 자는 나 곧 나'라고 하시며, 죽을 사람을 두려워하고 하늘을 펴신 창조주를 잊은 백성을 꾸짖으십니다. 하나님은 말씀을 백성의 입에 두시고 손 그늘로 덮으시며 '너는 내 백성이라' 하십니다. 사람보다 하나님을 두려워하는 믿음을 구합시다."],"2026-12-15":["진노의 잔을 거두신 하나님, 좋은 소식을 전하는 발이 아름답습니다.",["내가 전할 좋은 소식은 무엇입니까?","\"네 하나님이 통치하신다\"를 오늘 고백해 봅시다."],"예루살렘은 진노의 잔을 마시고 비틀거렸지만, 하나님은 그 잔을 거두어 원수의 손에 넘기십니다. 이제 '깰지어다 깰지어다 시온이여 힘을 낼지어다' 하시며 아름다운 옷을 입으라고 하십니다. '좋은 소식을 전하며 평화를 공포하며… 네 하나님이 통치하신다' 외치는 자의 발이 산 위에서 아름답습니다. 이 복음을 듣고 우리는 부정한 것에서 떠나며, 앞서 가시는 하나님을 따라 나아갑니다."],"2026-12-16":["그가 찔림은 우리의 허물 때문이요, 그가 맞음으로 우리가 나음을 입었습니다.",["나를 위해 고난받으신 종을 깊이 묵상해 봅시다.","나는 어디서 \"제 길로 간 양\"이었습니까?"],"'여호와의 종'의 네 번째 노래이자 구약에서 십자가를 가장 깊이 보여 주는 말씀입니다. 그는 고운 모양도 풍채도 없었고 멸시와 버림을 받았습니다. 그러나 그가 찔림은 우리의 허물 때문이요, 그가 상함은 우리의 죄악 때문입니다. 우리는 다 양 같아서 제 길로 갔으나, 여호와께서 우리 모두의 죄악을 그에게 담당시키셨습니다. 대속의 은혜 앞에서 그 고난의 무게를 오래 묵상합시다."],"2026-12-17":["산들은 떠나도 나의 인자는 네게서 떠나지 아니하리라.",["흔들리지 않는 하나님의 언약을 붙들고 있습니까?","장막터를 넓히라는 말씀 앞에서 무엇을 준비하겠습니까?"],"종의 대속 사역 뒤에 잉태하지 못하던 여인에게 노래하라는 명령이 이어집니다. 장막터를 넓히고 줄을 길게 하라고 하십니다. 하나님은 잠시 버렸으나 큰 긍휼로 다시 모으신다고 말씀하십니다. '산들이 떠나며 언덕들은 옮겨질지라도 나의 자비는 너를 떠나지 아니하며 화평의 언약은 흔들리지 아니하리라.' 십자가 위에 세워진 이 언약이 우리 소망의 근거이며, 그 어떤 무기도 이를 이기지 못합니다."],"2026-12-18":["목마른 자들아 물로 나오라. 하나님의 말씀은 헛되이 돌아오지 않습니다.",["내 영혼이 목말라하는 것은 무엇입니까?","내 생각과 다른 하나님의 길을 신뢰합시다."],"'오호라 너희 모든 목마른 자들아 물로 나아오라.' 하나님은 돈 없는 자도 와서 값없이 포도주와 젖을 사라고 부르십니다. 은혜는 값을 치르고 얻는 상품이 아니라 하나님이 거저 주시는 선물입니다. 그런데 우리는 양식이 아닌 것에 돈을 쓰고, 배부르게 하지 못할 것을 위해 수고합니다. 더 가지면, 더 인정받으면 채워질 것 같지만 영혼의 갈증은 그대로 남습니다. 3절은 '다윗에게 허락한 확실한 은혜', 곧 영원한 언약을 약속하는데, 이 언약은 다윗의 자손으로 오신 그리스도 안에서 이루어졌습니다. 6~7절은 여호와를 만날 만한 때에 찾으라 하시며, 악인이 그 길을 버리고 돌아오면 너그럽게 용서하신다고 하십니다. 하나님의 생각은 우리의 생각과 다르고, 그 길은 우리의 길보다 높습니다. 그래서 내 계산과 다르게 흘러가는 일 앞에서도 우리는 하나님을 신뢰할 수 있습니다. 비와 눈이 땅을 적셔 싹이 나게 하듯, 하나님의 말씀도 헛되이 돌아오지 않고 뜻하신 일을 반드시 이룹니다. 매일 읽는 말씀이 당장 눈에 띄는 변화를 주지 않는 것 같아도, 말씀은 지금 우리 안에서 조용히 일하고 있습니다.",{"aq":["가정과 일터에서 '양식이 아닌 것'에 쏟고 있는 시간과 돈은 무엇입니까?","계획대로 되지 않은 일 가운데 하나님의 더 높은 길을 신뢰해야 할 일은 무엇입니까?"],"aa":["이번 주 가계부나 일정표를 살펴 영혼을 채우지 못하는 지출이나 일정 하나를 줄여 봅시다.","배우자나 자녀와 11절을 함께 읽고 서로를 위해 짧게 기도해 봅시다."],"yq":["연봉·스펙·인정처럼 '배부르게 하지 못할 것'을 위해 지쳐 가고 있지는 않습니까?","진로·이직·결혼처럼 내 뜻대로 풀리지 않는 일 앞에서 8~9절은 내게 무엇을 말합니까?"],"ya":["퇴근 후 휴대폰 대신 10분 동안 말씀과 기도로 하루를 마무리해 봅시다.","같은 고민을 하는 또래에게 오늘 말씀 한 구절을 메시지로 보내 봅시다."]}],"2026-12-19":["하나님의 집은 만민이 기도하는 집입니다. 이방인도 품으십니다.",["우리 교회는 누구에게나 열린 기도의 집입니까?","소외된 이들을 하나님의 집으로 초청해 봅시다."],"하나님은 '너희는 정의를 지키며 의를 행하라'고 하시며, 안식일을 지켜 더럽히지 않고 악을 행하지 않는 사람에게 복을 선언하십니다. 놀랍게도 그 복은 이방인과 고자에게까지 열려 있습니다. 율법 아래에서 성전 회중에 들어올 수 없던 이들은 '나는 마른 나무라'며 스스로를 끊어진 존재로 여겼습니다. 그러나 하나님은 언약을 붙드는 고자에게 아들이나 딸보다 나은 기념물과 이름을 주어 영원히 끊어지지 않게 하겠다고 약속하십니다. 이방인도 여호와께 연합하여 섬기면 거룩한 산으로 인도받아 기도하는 집에서 기쁨을 누립니다. '내 집은 만민이 기도하는 집이라 일컬음이 될 것임이라.' 예수님은 성전을 깨끗하게 하실 때 이 말씀을 인용하시며, 장사하는 곳으로 변한 성전을 꾸짖으셨습니다. 사도행전 8장의 에티오피아 내시가 복음을 듣고 세례를 받은 장면은 이 약속의 성취입니다. 하나님은 쫓겨난 자를 모으시고, 이미 모은 자 외에 또 모아 들이시는 분입니다(8절). 교회는 자격 있는 사람들의 모임이 아니라 은혜로 부름받은 사람들의 기도하는 집입니다. 우리 교회가 낯선 이에게도 문을 여는 집이 되기를 기도합시다.",{"aq":["우리 가정과 교회는 처음 온 사람이 편하게 머물 수 있는 '기도하는 집'입니까?","스스로를 '마른 나무'처럼 여기는 이웃이나 가족이 주변에 있습니까?"],"aa":["이번 주일 처음 보는 분이나 오래 소식이 끊긴 성도에게 먼저 인사하고 안부를 물어봅시다.","가정예배나 식탁에서 교회와 이웃을 위해 기도하는 시간을 한 번 가져 봅시다."],"yq":["결혼·자녀 같은 기준 때문에 교회 안에서 위축되거나, 다른 사람을 위축시킨 적은 없습니까?","직장에서 소외된 동료를 나는 어떻게 대하고 있습니까?"],"ya":["혼자 지내는 또래 청년이나 신입 동료에게 식사나 커피를 먼저 제안해 봅시다.","5절 '영원한 이름'의 약속을 붙들고, 내 존재의 가치를 하나님께 두는 기도를 해 봅시다."]}],"2026-12-20":["눈먼 파수꾼과 우상숭배는 하나님을 떠난 마음에서 나옵니다.",["나는 깨어 있는 파수꾼입니까?","마음을 빼앗긴 것을 정직하게 고백해 봅시다."],"이스라엘의 파수꾼들은 다 눈이 멀었고, 짖지 못하는 벙어리 개처럼 누워 잠자기를 좋아했습니다. 위험을 알려야 할 지도자들이 오히려 자기 이익만 챙기며 '내일도 오늘 같으리라' 하고 술에 취해 살았습니다. 그 결과 의인이 죽어도 마음에 두는 자가 없었습니다. 그러나 하나님은 의인이 악한 시대 앞에서 거두어져 평안에 들어간다고 하시며, 세상이 보지 못하는 의인의 안식을 돌보십니다. 57장은 백성의 우상숭배를 적나라하게 드러냅니다. 푸른 나무 아래와 골짜기에서 우상을 섬기고 자녀까지 바쳤습니다. 길이 멀어 피곤해도 '헛되다' 말하지 않고 끝없이 다른 신을 좇았습니다. 하나님은 '네가 누구를 두려워하며 누구로 말미암아 놀랐기에 나를 생각하지 아니하였느냐'고 물으십니다. 하나님을 경외하지 않는 마음은 결국 다른 무언가를 두려워하며 섬기게 됩니다. 오늘 우리에게도 돈, 성공, 사람의 평가가 우상이 될 수 있습니다. 그러나 13절은 소망으로 끝납니다. '나를 의뢰하는 자는 땅을 차지하겠고 나의 거룩한 산을 기업으로 얻으리라.' 피곤해도 멈추지 못하는 삶에서 돌이켜, 하나님을 피난처로 삼는 자가 참된 기업을 얻습니다. 가정과 교회에서 깨어 있는 파수꾼이 됩시다.",{"aq":["가정의 영적 파수꾼으로서 나는 깨어 있습니까, 잠들어 있습니까?","지쳐도 내려놓지 못하고 붙잡고 있는 '헛된 것'은 무엇입니까?"],"aa":["자녀나 가족이 위험한 길로 가는 신호가 보인다면 사랑으로 먼저 대화를 시작해 봅시다.","이번 주 하루를 정해 저녁 시간에 가족과 함께 기도하며 '피난처 되신 하나님'을 고백해 봅시다."],"yq":["성공·평판·연애처럼 피곤해도 멈추지 못하고 좇는 것이 있습니까?","직장에서 옳지 않은 일을 보고도 '짖지 못하는' 침묵을 택한 적은 없습니까?"],"ya":["지금 붙들고 있는 목표 하나를 적고, 그것이 하나님보다 앞서 있지 않은지 정직하게 점검해 봅시다.","13절 하반절을 휴대폰 잠금화면에 적어 두고 하루 동안 묵상해 봅시다."]}],"2026-12-21":["지극히 높으신 분이 통회하고 겸손한 자와 함께 거하십니다.",["내 마음은 겸손하고 통회하는 마음입니까?","하나님이 주시는 평강을 구합시다."],"'돋우고 돋우어 길을 수축하여 내 백성의 길에서 거치는 것을 제하여 버리라.' 하나님은 백성이 돌아올 길의 걸림돌을 치우라고 명하십니다. 이어지는 15절은 하나님이 어떤 분이신지를 아름답게 보여 줍니다. 지극히 존귀하며 영원히 거하시는 거룩하신 분이 '높고 거룩한 곳에 있으며 또한 통회하고 마음이 겸손한 자와 함께 있다'고 하십니다. 하나님의 초월성과 가까우심이 한 문장 안에 함께 있습니다. 하나님은 너무 높으셔서 멀리 계신 분이 아니라, 높으시기에 가장 낮은 곳까지 내려오시는 분입니다. 그 목적은 겸손한 자의 영과 통회하는 자의 마음을 소생시키기 위함입니다. 하나님은 영원히 다투지 않으시며, 탐심의 죄로 노하셨던 백성의 길을 보시고도 고쳐 주시고 인도하시며 위로를 회복하겠다고 하십니다. '먼 데 있는 자에게든지 가까운 데 있는 자에게든지 평강이 있을지어다.' 바울은 에베소서 2장에서 이 말씀을 그리스도께서 유대인과 이방인 모두에게 전하신 평안으로 풀었습니다. 그러나 악인은 요동하는 바다처럼 진흙과 더러운 것을 늘 솟구쳐 내기에 평강이 없습니다. 참된 평강은 내 의로움이 아니라 겸손히 무너진 마음에 찾아오시는 하나님께로부터 옵니다.",{"aq":["나는 높은 곳에 계신 하나님께 무너진 마음 그대로 나아가고 있습니까?","가족이나 교회 식구가 하나님께 돌아오는 길에 내가 걸림돌이 된 적은 없습니까?"],"aa":["오늘 저녁 감추어 둔 잘못 하나를 하나님께 정직하게 고백하는 시간을 가져 봅시다.","관계가 서먹한 가족이나 성도에게 먼저 평안을 비는 짧은 연락을 해 봅시다."],"yq":["직장에서 실력과 성과로 나를 증명하려다 지쳐 버린 마음을 하나님께 내어놓고 있습니까?","'먼 데 있는 자'처럼 교회와 멀어진 친구에게 나는 어떤 평안을 전할 수 있습니까?"],"ya":["퇴근길에 15절을 소리 내어 읽고, 오늘 무너진 마음을 그대로 아뢰는 기도를 해 봅시다.","연락이 끊긴 신앙 친구 한 명에게 안부와 함께 기도해 주겠다는 메시지를 보내 봅시다."]}],"2026-12-22":["참 금식은 흉악의 결박을 풀고 주린 자에게 양식을 나누는 것입니다.",["나의 경건이 이웃 사랑으로 이어지고 있습니까?","안식일(주일)을 즐거운 날로 지키고 있습니까?"],"하나님은 '크게 외치라 아끼지 말라 네 목소리를 나팔 같이 높여' 백성의 허물을 알리라고 하십니다. 백성은 날마다 하나님을 찾고 하나님의 길 알기를 즐거워하는 것처럼 보였습니다. 그런데도 '우리가 금식하되 어찌하여 주께서 보지 아니하시오며'라고 불평했습니다. 하나님의 대답은 분명합니다. 그들은 금식하는 날에도 자기 오락을 찾고 일꾼들에게 일을 시키며 다투고 싸우며 주먹으로 쳤습니다. 머리를 갈대처럼 숙이고 굵은 베옷을 깔았지만 그것은 겉모양뿐이었습니다. 하나님이 기뻐하시는 금식은 흉악의 결박을 풀어 주고, 멍에의 줄을 끌러 압제당하는 자를 자유롭게 하며, 주린 자에게 양식을 나누고, 유리하는 빈민을 집에 들이며, 헐벗은 자를 입히고, 골육을 피하여 숨지 않는 것입니다. 경건은 하나님을 향한 마음이 이웃을 향한 손길로 흘러나올 때 참됩니다. 그때 '네 빛이 새벽 같이 비칠 것이며' 우리가 부를 때 하나님께서 '내가 여기 있다' 하고 응답하십니다. 메마른 곳에서도 물 댄 동산과 끊어지지 않는 샘처럼 될 것입니다. 13~14절은 안식일을 즐거운 날이라 부르며 자기 길과 오락을 구하지 않는 자에게 여호와 안에서 즐거움을 약속합니다. 성탄을 앞둔 이 주간, 우리의 예배가 나눔으로 이어지기를 기도합시다.",{"aq":["나의 예배와 기도가 가족과 이웃을 대하는 태도로 이어지고 있습니까?","주일을 '지켜야 하는 날'이 아니라 '즐거운 날'로 보내고 있습니까?"],"aa":["성탄 주간에 어려운 이웃이나 홀로 계신 어르신을 위해 작은 나눔 하나를 실천해 봅시다.","가정에서 집안일이나 짐을 한 사람에게만 지우고 있지는 않은지 돌아보고 함께 나눠 봅시다."],"yq":["직장에서 나보다 약한 위치의 동료나 협력업체를 어떻게 대하고 있습니까?","주일을 밀린 일과 피로 회복의 날로만 보내고 있지는 않습니까?"],"ya":["이번 주 월급이나 용돈의 일부를 정해 도움이 필요한 곳에 기쁘게 흘려보내 봅시다.","다가오는 주일, 예배 후 시간을 하나님 안에서 즐거워할 계획 하나를 세워 봅시다."]}],"2026-12-23":["죄가 하나님과 우리 사이를 갈라놓았으나 구속자가 시온에 임하십니다.",["하나님과 나 사이를 막고 있는 것은 무엇입니까?","구속자 되신 그리스도를 바라봅시다."],"'여호와의 손이 짧아 구원하지 못하심도 아니요 귀가 둔하여 듣지 못하심도 아니라.' 기도가 막힌 것처럼 느껴질 때, 문제는 하나님의 능력이 아니라 우리 죄악이 하나님과 우리 사이를 갈라놓은 데 있습니다. 이어서 선지자는 그 죄의 모습을 구체적으로 드러냅니다. 손은 피에, 손가락은 죄악에 더러워졌고, 입술은 거짓을 말하며, 정의로 소송하는 자가 없습니다. 독사의 알을 품고 거미줄을 짜는 것처럼 악한 계획은 결국 아무도 덮어 줄 수 없는 옷이 됩니다. 9절부터 백성은 '우리'라는 말로 자신의 죄를 고백합니다. 빛을 바라나 어둠뿐이고, 대낮에도 황혼 때처럼 넘어지며, 곰같이 부르짖고 비둘기같이 슬피 웁니다. '정의가 뒤로 물리침이 되고 공의가 멀리 섰으며 성실이 거리에 엎드러졌다'는 고백은 오늘 우리 사회의 모습과도 닮았습니다. 그때 하나님은 사람이 없고 중재자가 없음을 이상히 여기시며 자기 팔로 친히 구원을 베푸십니다. 공의를 갑옷으로, 구원을 투구로 입으신 하나님의 모습은 바울이 말한 전신 갑주의 배경이 됩니다. 그리고 '구속자가 시온에 임하며 야곱의 자손 가운데에서 죄과를 떠나는 자에게 임하리라.' 아무도 해결할 수 없던 죄의 문제를 하나님은 친히 오신 그리스도로 해결하셨습니다. 성탄을 앞두고 회개와 감사로 구속자를 맞이합시다.",{"aq":["내 기도를 가로막고 있는 죄, 특히 입술의 죄는 무엇입니까?","'우리'의 죄로 고백해야 할 가정·교회·사회의 죄는 무엇입니까?"],"aa":["오늘 하루 가족에게 하는 말 가운데 거짓이나 비난이 섞이지 않도록 의식하며 지내 봅시다.","성탄 전 가정예배에서 20절을 읽고 구속자 예수님께 감사하는 기도를 드려 봅시다."],"yq":["직장에서 실적이나 보고를 부풀리는 '작은 거짓'에 익숙해져 있지는 않습니까?","정의와 성실이 무너진 현실 앞에서 냉소에 머물러 있지는 않습니까?"],"ya":["이번 주 업무 보고와 대화에서 정직을 지키는 작은 결단 하나를 실천해 봅시다.","에베소서 6:13~17을 읽고 오늘 본문 17절과 비교하며 하루를 시작해 봅시다."]}],"2026-12-24":["\"일어나라 빛을 발하라\" — 여호와의 영광이 네 위에 임하였습니다.",["성탄을 앞두고 내가 비출 빛은 무엇입니까?","어둠 속에 있는 이웃을 위해 기도합시다."],"'일어나라 빛을 발하라 이는 네 빛이 이르렀고 여호와의 영광이 네 위에 임하였음이니라.' 성탄 전야에 읽는 이 말씀은 참 빛이신 그리스도의 오심을 바라보게 합니다. 어둠이 땅을 덮고 캄캄함이 만민을 가릴 때, 오직 여호와께서 그 백성 위에 임하십니다. 중요한 것은 '네 빛이 이르렀다'는 표현입니다. 교회는 스스로 빛을 만들어 내지 않습니다. 달이 해의 빛을 받아 밤을 밝히듯, 그리스도의 빛을 받아 세상에 비출 뿐입니다. 그 빛을 보고 나라들과 왕들이 나아오며, 흩어졌던 자녀들이 돌아오고, 바다의 부와 열방의 재물이 모여듭니다. 스바 사람들이 금과 유향을 가지고 와서 여호와의 찬송을 전파한다는 6절은 동방박사들이 아기 예수께 예물을 드린 장면을 떠올리게 합니다. 하나님은 백성의 성벽을 '구원', 성문을 '찬송'이라 부르게 하십니다. 19~20절에서는 해와 달이 더 이상 빛이 되지 않고 여호와께서 영원한 빛이 되시며 슬픔의 날이 끝난다고 약속하십니다. 요한계시록 21장의 새 예루살렘이 바로 이 모습입니다. 마지막 절은 '때가 되면 나 여호와가 속히 이루리라'로 끝납니다. 성탄은 하나님이 약속을 반드시 이루시는 분임을 보여 줍니다. 오늘 밤, 우리가 받은 빛을 가족과 이웃에게 비추는 사람으로 일어섭시다.",{"aq":["올 한 해 어둠 속에서도 내게 비추어진 하나님의 빛은 무엇이었습니까?","우리 가정은 그리스도의 빛을 이웃에게 비추는 집입니까?"],"aa":["성탄 전야, 가족과 함께 1~3절을 읽고 한 해 동안 받은 은혜를 한 가지씩 나눠 봅시다.","외롭게 성탄을 보낼 이웃이나 성도에게 따뜻한 인사나 작은 선물을 전해 봅시다."],"yq":["혼자 맞는 성탄이나 연말이 쓸쓸하게 느껴진다면, 1절 '네 빛이 이르렀다'는 말씀이 어떻게 다가옵니까?","직장과 SNS에서 나는 어둠을 탓하는 사람입니까, 빛을 비추는 사람입니까?"],"ya":["성탄 예배에 함께 갈 또래나 동료 한 명을 초대해 봅시다.","올해 고마웠던 사람 세 명에게 감사와 성탄 인사를 진심으로 보내 봅시다."]}],"2026-12-25":["주의 영이 임하여 가난한 자에게 복음을, 갇힌 자에게 자유를 전합니다.",["오신 예수님이 내게 주신 자유는 무엇입니까?","성탄의 기쁜 소식을 누구와 나누겠습니까?"],"'주 여호와의 영이 내게 내리셨으니 이는 여호와께서 내게 기름을 부으사 가난한 자에게 아름다운 소식을 전하게 하려 하심이라.' 예수님은 나사렛 회당에서 이 말씀을 읽으신 뒤 '이 글이 오늘 너희 귀에 응하였느니라'고 선언하셨습니다(눅 4:16~21). 성탄은 바로 이 기름 부음 받은 자, 메시아께서 오신 날입니다. 그분은 마음이 상한 자를 고치시고, 포로된 자에게 자유를, 갇힌 자에게 놓임을 선포하시며, 여호와의 은혜의 해를 알리러 오셨습니다. 3절은 그 은혜를 세 가지 교환으로 그립니다. 재 대신 화관을, 슬픔 대신 기쁨의 기름을, 근심 대신 찬송의 옷을 주십니다. 은혜는 우리가 무언가를 바쳐서 얻는 것이 아니라, 우리의 재와 슬픔을 받으시고 하나님의 것을 입혀 주시는 맞바꿈입니다. 그렇게 회복된 사람은 '의의 나무, 여호와께서 심으신 그 영광을 나타낼 자'로 불립니다. 10절에서 선지자는 '그가 구원의 옷을 내게 입히시며 공의의 겉옷을 내게 더하심이 신랑이 사모를 쓰며 신부가 자기 보석으로 단장함 같게 하셨음이라'며 크게 기뻐합니다. 우리가 입은 의는 우리 행위가 아니라 그리스도께서 입혀 주신 옷입니다. 땅이 싹을 내듯 하나님께서 공의와 찬송을 모든 나라 앞에 솟아나게 하실 것입니다. 오늘 이 기쁨을 우리 집 문밖으로 흘려보냅시다.",{"aq":["예수님이 오셔서 내게 주신 '자유'와 '기쁨의 기름'은 무엇입니까?","아직 내려놓지 못한 나의 '재'와 '근심'은 무엇입니까?"],"aa":["성탄 가정예배에서 1~3절을 읽고, 가족 각자가 받은 은혜를 한 문장씩 고백해 봅시다.","성탄의 기쁜 소식을 아직 모르는 이웃이나 친척 한 분에게 축복의 인사를 전해 봅시다."],"yq":["바쁜 일상과 경쟁 속에서 마음이 상했던 순간을 예수님께 맡기고 있습니까?","나는 내 노력으로 입은 옷이 아니라 그리스도께서 입혀 주신 '공의의 겉옷'을 기뻐합니까?"],"ya":["오늘 하루는 일과 휴대폰을 잠시 내려놓고 성탄의 기쁨을 누리는 시간을 따로 떼어 봅시다.","누가복음 4:16~21을 읽고, 내가 복음을 전할 한 사람의 이름을 적어 기도해 봅시다."]}],"2026-12-26":["하나님은 시온을 위해 쉬지 않으시며 \"헵시바(나의 기쁨)\"라 부르십니다.",["나는 교회를 위해 쉬지 않고 기도합니까?","하나님의 기쁨이 된 나를 묵상해 봅시다."],"'나는 시온의 의가 빛 같이, 그 구원이 횃불 같이 나타나도록 시온을 위하여 잠잠하지 아니하며 예루살렘을 위하여 쉬지 아니할 것인즉.' 하나님은 백성의 회복을 위해 결코 손을 놓지 않으십니다. 열방이 그 의를, 뭇 왕이 그 영광을 보게 될 것이며, 백성은 여호와의 입으로 정하실 새 이름을 얻습니다. 더 이상 '버림받은 자', '황무지'라 불리지 않고 '헵시바(나의 기쁨이 그에게 있다)', '쁄라(결혼한 여자)'라 불립니다. 하나님은 백성을 겨우 참아 주시는 것이 아니라 신랑이 신부를 기뻐함 같이 기뻐하십니다. 이것이 그리스도와 교회의 관계입니다(엡 5장). 6~7절에서 하나님은 예루살렘 성벽 위에 파수꾼을 세우시고, 그들이 종일 종야 잠잠하지 않게 하십니다. '너희 여호와로 기억하시게 하는 자들아 너희는 쉬지 말며 또 여호와께서 예루살렘을 세워 세상에서 찬송을 받게 하시기까지 그로 쉬지 못하시게 하라.' 하나님은 우리의 끈질긴 기도를 귀찮아하지 않으시고 오히려 초청하십니다. 10절은 다시 '성문으로 나아가라… 길을 닦으라 돌을 제하라' 하며 구원의 길을 예비하라고 합니다. 마지막 절에서 백성은 '거룩한 백성', '여호와께서 구속하신 자', '찾은 바 된 자, 버림받지 아니한 성읍'이라 불립니다. 성탄 다음 날, 하나님이 기뻐하시는 존재로 부름받은 은혜를 기억하며 교회를 위해 쉬지 않고 기도합시다.",{"aq":["나는 하나님이 나를 '헵시바', 곧 기뻐하시는 존재로 부르신다는 사실을 믿고 있습니까?","응답될 때까지 하나님께 '쉬지 마시라'고 드릴 기도 제목은 무엇입니까?"],"aa":["배우자나 자녀에게 하나님이 그들을 기뻐하신다는 사실을 말과 글로 전해 봅시다.","교회와 다음 세대를 위한 기도 제목 하나를 정해 연말까지 매일 같은 시간에 기도해 봅시다."],"yq":["'아직 혼자', '아직 부족한 사람'처럼 스스로 붙인 이름이 하나님의 이름보다 크게 들리지는 않습니까?","나는 교회를 비평하는 사람입니까, 교회를 위해 쉬지 않고 기도하는 파수꾼입니까?"],"ya":["나를 규정하는 부정적인 말 하나를 적고, 그 옆에 4·12절의 새 이름을 적어 기도해 봅시다.","섬기는 부서나 청년 공동체를 위해 일주일 동안 매일 5분씩 기도해 봅시다."]}],"2026-12-27":["그들의 모든 환난에 동참하시고 사랑으로 구원하신 하나님.",["환난 중에 함께하신 하나님을 떠올려 봅시다.","성령을 근심하게 한 일은 없습니까?"],"에돔에서 붉은 옷을 입고 오시는 분은 '공의를 말하는 자요 구원하는 능력을 가진 자'이십니다. 그분은 홀로 포도즙 틀을 밟으셨고 백성 가운데 함께한 자가 없었습니다. 하나님은 백성을 괴롭힌 악을 그냥 두지 않으시고 친히 심판하십니다. 요한계시록 19장은 피 뿌린 옷을 입고 오시는 그리스도의 모습으로 이 장면을 다시 그립니다. 7절부터 분위기가 바뀌어 선지자는 여호와의 자비와 찬송, 큰 은총을 기억합니다. 하나님은 '그들은 실로 나의 백성이요 거짓을 행하지 아니하는 자녀라' 하시며 구원자가 되셨습니다. 9절은 성경 전체에서도 손꼽히는 위로의 말씀입니다. '그들의 모든 환난에 동참하사 자기 앞의 사자로 하여금 그들을 구원하시며 그의 사랑과 그의 자비로 그들을 구원하시고 옛적 모든 날에 그들을 드시며 안으셨으나.' 하나님은 고난 밖에서 지켜보시는 분이 아니라 고난 안으로 들어오시는 분입니다. 성육신하신 그리스도에게서 이 말씀이 가장 분명하게 이루어졌습니다. 그러나 10절은 아픕니다. 백성이 반역하여 주의 성령을 근심하게 했습니다. 그럼에도 백성은 모세의 때를 기억하며 '양 떼의 목자와 함께 그들을 바다에서 올라오게 하신 이가 이제 어디 계시냐'고 묻습니다. 회복은 지난날 하나님이 행하신 은혜를 기억하는 데서 시작됩니다. 한 해를 마무리하는 주일, 우리의 모든 환난에 함께하신 하나님을 기억하고 감사합시다.",{"aq":["올 한 해 가장 힘들었던 순간에 하나님은 어떻게 함께하셨습니까?","나의 말과 행동 가운데 성령을 근심하게 한 것은 무엇입니까?"],"aa":["가족이 함께 올해 받은 은혜를 '감사 목록'으로 적어 주일 저녁에 나눠 봅시다.","아픔을 겪는 성도나 이웃을 찾아가거나 연락하여 9절 말씀으로 위로해 봅시다."],"yq":["혼자 버텨야 한다고 느꼈던 시간에 하나님이 함께 아파하셨다는 사실을 믿습니까?","직장 생활과 관계 속에서 성령을 근심하게 하는 습관이 굳어지고 있지는 않습니까?"],"ya":["올해 나를 붙들어 준 하나님의 손길 다섯 가지를 적어 감사 기도를 드려 봅시다.","에베소서 4:29~32를 읽고, 다음 주 직장에서 고칠 말버릇 하나를 정해 봅시다."]}],"2026-12-28":["\"주는 토기장이, 우리는 진흙\" — 하늘을 가르고 강림하소서.",["올 한 해를 돌아보며 고백할 것은 무엇입니까?","나를 빚으시는 토기장이 손에 맡겨 드립시다."],"63장 후반부터 선지자는 간절히 부르짖습니다. '주여 하늘에서 굽어 살피시며 주의 거룩하고 영화로운 처소에서 보옵소서.' 아브라함은 우리를 모르고 이스라엘은 우리를 인정하지 아니할지라도 '여호와여, 주는 우리 아버지시라' 고백합니다. 64장은 더 뜨겁습니다. '원하건대 주는 하늘을 가르고 강림하시고 주 앞에서 산들이 진동하기를.' 불이 섶을 사르며 물을 끓게 하듯 하나님께서 친히 일하시기를 구합니다. 4절은 '주 외에는 자기를 앙망하는 자를 위하여 이런 일을 행한 신을 옛부터 들은 자도 없고 귀로 듣지도 못하였고 눈으로 보지도 못하였다'고 고백하는데, 바울은 고린도전서 2장에서 이 말씀을 인용합니다. 그러나 이어지는 고백은 정직합니다. '무릇 우리는 다 부정한 자 같아서 우리의 의는 다 더러운 옷 같으며 우리는 다 잎사귀 같이 시들므로 우리의 죄악이 바람 같이 우리를 몰아가나이다.' 우리의 가장 좋은 행위조차 하나님의 거룩하심 앞에서는 구원의 근거가 될 수 없습니다. 이것이 오직 은혜로만 구원받는다는 개혁주의 신앙의 고백입니다. 그럼에도 8절은 소망으로 돌아섭니다. '그러나 여호와여, 이제 주는 우리 아버지시니이다 우리는 진흙이요 주는 토기장이시니 우리는 다 주의 손으로 지으신 것이니이다.' 한 해를 마무리하며 실패와 죄를 정직하게 고백하고, 우리를 다시 빚으시는 아버지의 손에 새해를 맡겨 드립시다.",{"aq":["올 한 해 내가 의지했던 '나의 의'는 무엇이었으며, 그것이 하나님 앞에서 어떠합니까?","아버지 하나님의 손에 다시 빚어지기 원하는 내 삶의 영역은 어디입니까?"],"aa":["한 해를 돌아보며 가족에게 사과할 일이 있다면 연말이 가기 전에 진심으로 사과해 봅시다.","새해 가정의 기도 제목을 함께 정하며 8절을 가훈처럼 적어 두어 봅시다."],"yq":["업무 성과와 자기 관리로 '좋은 사람'임을 증명하려는 마음이 은혜를 가리고 있지는 않습니까?","실패한 계획 앞에서 나를 다시 빚으실 토기장이를 신뢰하고 있습니까?"],"ya":["올해 실패하거나 놓친 일 하나를 적고, 그것을 토기장이 하나님께 맡기는 기도를 해 봅시다.","에베소서 2:8~10을 읽고 새해에 '선한 일을 위해 지음받은 자'로서의 목표 하나를 적어 봅시다."]}],"2026-12-29":["구하지 않던 자에게도 찾아오시는 하나님, 그러나 끝까지 거역하는 자는 심판하십니다.",["하나님이 나를 먼저 찾아오신 은혜를 기억합시다.","나는 주의 종으로 살고 있습니까?"],"하나님은 '나는 나를 구하지 아니하던 자에게 물음을 받았으며 나를 찾지 아니하던 자에게 찾아냄이 되었으며 내 이름을 부르지 아니하던 나라에게 내가 여기 있노라 내가 여기 있노라 하였노라'고 말씀하십니다. 바울은 로마서 10장에서 이 말씀을 인용하며, 하나님을 찾지도 않던 이방인에게 먼저 찾아오신 은혜를 설명합니다. 우리 구원의 시작도 우리의 찾음이 아니라 하나님의 찾아오심입니다. 반면 2절에서 하나님은 '내가 종일 손을 펴서 자기 생각을 따라 옳지 않은 길을 걷는 패역한 백성들을 불렀다'고 하십니다. 두 팔을 벌리고 기다리시는 아버지의 모습입니다. 그러나 그 백성은 동산에서 제사하고 무덤 사이에서 밤을 지내며 부정한 것을 먹으면서도 '너는 네 자리에 서 있고 내게 가까이 하지 말라 나는 너보다 거룩함이라' 하고 교만했습니다. 하나님은 이런 자를 '내 코의 연기요 종일 타는 불'이라 하십니다. 종교적 교만은 하나님이 가장 싫어하시는 죄입니다. 그럼에도 8절은 '포도송이에는 즙이 있으므로 사람이 말하기를 그것을 상하지 말라 거기 복이 있느니라' 하시며 남은 자를 남겨 두시는 은혜를 약속합니다. 13~16절은 하나님을 섬기는 종들과 하나님을 버리는 자들의 결말이 분명히 다르다는 것을 보여 줍니다. 종들은 마음이 즐거우므로 노래하며, 진리의 하나님으로 맹세하고 복을 구합니다. 먼저 찾아오신 은혜에 감사하며, 교만 대신 감사로 주의 종의 자리에 섭시다.",{"aq":["하나님이 나를 먼저 찾아오신 은혜의 순간은 언제였습니까?","'나는 너보다 거룩하다'는 마음으로 다른 사람을 판단한 적은 없습니까?"],"aa":["신앙에서 멀어진 가족을 위해 '종일 손을 펴고 기다리시는 하나님'을 붙들고 이름을 불러 기도해 봅시다.","교회 안에서 판단했던 사람을 떠올리고 그를 위해 축복하는 기도를 드려 봅시다."],"yq":["신앙 경력이나 봉사 경험으로 다른 청년을 은근히 판단하고 있지는 않습니까?","하나님을 찾지 않던 동료나 친구에게도 하나님이 먼저 찾아가신다는 사실을 믿습니까?"],"ya":["교회 밖 친구 한 명을 떠올리고 이번 주에 그를 위해 매일 이름을 불러 기도해 봅시다.","13~14절을 읽고 '즐거워 노래하는 종'으로서 연말을 보낼 감사 제목 세 가지를 적어 봅시다."]}],"2026-12-30":["하나님은 새 하늘과 새 땅을 창조하시고 우는 소리를 그치게 하십니다.",["새 하늘과 새 땅의 소망이 오늘을 어떻게 바꿉니까?","새해에 품을 소망을 기도로 적어 봅시다."],"'보라 내가 새 하늘과 새 땅을 창조하나니 이전 것은 기억되거나 마음에 생각나지 아니할 것이라.' 한 해를 하루 앞두고 하나님은 성경에서 가장 큰 미래를 보여 주십니다. 하나님은 예루살렘을 즐거운 성으로, 그 백성을 기쁨으로 창조하시고 스스로 그 백성을 기뻐하십니다. 그곳에는 우는 소리와 부르짖는 소리가 다시 들리지 않습니다. 몇 날이 못 되어 죽는 아이도, 수한이 차지 못한 노인도 없습니다. 집을 건축한 자가 그 안에 살고, 포도나무를 심은 자가 그 열매를 먹습니다. 타인이 빼앗아 가는 일이 없고, 수고가 헛되지 않으며, 재난을 위해 자녀를 낳지 않습니다. 저주로 얼룩진 노동과 상실이 끝나는 세상입니다. 24절은 회복된 관계의 절정입니다. '그들이 부르기 전에 내가 응답하겠고 그들이 말을 마치기 전에 내가 들을 것이며.' 25절은 이리와 어린 양이 함께 먹고 사자가 소처럼 짚을 먹는 평화를 그립니다. 하나님의 거룩한 산에서는 해함도 상함도 없습니다. 요한계시록 21장은 이 약속이 그리스도의 재림으로 완성될 새 하늘과 새 땅임을 보여 줍니다. 그리스도인은 이 소망 때문에 오늘의 수고를 헛되다 하지 않습니다(고전 15:58). 이 땅의 눈물이 끝이 아님을 알기에 낙심하지 않고 새해를 맞이합니다. 올해의 아픔을 이 소망 앞에 내려놓읍시다.",{"aq":["새 하늘과 새 땅의 소망은 지금 내가 겪는 수고와 눈물을 어떻게 바라보게 합니까?","가정과 일터에서 '헛되다'고 느꼈던 수고는 무엇입니까?"],"aa":["가족과 함께 요한계시록 21:1~5를 읽고, 새해에 함께 붙들 소망의 말씀을 정해 봅시다.","올해 수고한 가족과 동료에게 '당신의 수고가 헛되지 않았다'는 감사의 말을 전해 봅시다."],"yq":["일한 만큼 보상받지 못한다는 허무감이 내 신앙을 약하게 만들고 있지는 않습니까?","새해 계획이 이 땅의 성취에만 머물러 있지는 않습니까?"],"ya":["새해 계획을 세울 때 '신앙 목표' 한 가지를 가장 먼저 적어 봅시다.","고린도전서 15:58을 외우고, 지친 동료나 친구에게 이 말씀으로 격려를 전해 봅시다."]}],"2026-12-31":["하늘은 보좌, 땅은 발등상 — 하나님은 말씀을 듣고 떠는 자를 돌보십니다.",["한 해를 마치며 감사할 일 세 가지는?","새해에도 말씀 앞에 떠는 마음을 구합시다."],"'하늘은 나의 보좌요 땅은 나의 발판이니 너희가 나를 위하여 무슨 집을 지으랴.' 한 해의 마지막 날, 이사야서도 마지막 장에 이릅니다. 온 우주보다 크신 하나님은 사람이 지은 건물에 갇히지 않으십니다. 그런 하나님이 돌보시는 사람은 누구입니까? '무릇 내가 돌보는 사람은 곧 마음이 가난하고 심령에 통회하며 내 말을 듣고 떠는 자니라.' 하나님은 화려한 성전보다 말씀 앞에 겸손히 떨리는 한 사람을 눈여겨보십니다. 3~4절은 마음 없는 제사를 날카롭게 꾸짖습니다. 소를 잡아 드리면서도 자기 길을 택하고 가증한 것을 기뻐하면, 그 예배는 살인이나 우상 숭배와 다를 바 없다고 하십니다. 5절은 말씀으로 말미암아 떠는 자들이 형제들에게 미움을 받고 조롱당하더라도 결국 하나님이 그들을 기쁘게 하신다고 위로합니다. 7~9절은 해산의 고통이 오기도 전에 아이를 낳는 시온을 그리며, 하나님이 시작하신 구원을 반드시 완성하신다고 약속합니다. 13절은 '어머니가 자식을 위로함 같이 내가 너희를 위로할 것인즉'이라며 하나님의 부드러운 사랑을 보여 줍니다. 18절 이후에는 열방이 하나님의 영광을 보고, 새 하늘과 새 땅이 항상 하나님 앞에 있을 것이라 선포합니다. 동시에 마지막 절은 하나님을 거역한 자의 엄중한 결말도 감추지 않습니다. 은혜와 심판이 함께 있는 이 말씀 앞에서, 말씀을 듣고 떠는 겸손한 마음으로 2027년을 하나님께 맡겨 드립시다.",{"aq":["올 한 해 나는 말씀 앞에 떨리는 마음으로 살았습니까, 익숙함에 무뎌졌습니까?","어머니처럼 나를 위로하신 하나님의 손길을 올해 어디에서 경험했습니까?"],"aa":["송구영신 예배 전에 가족과 함께 올해 감사 세 가지와 새해 기도 제목 하나씩을 나눠 봅시다.","새해 첫 주의 매일 성경 읽기 시간을 미리 정하고 가족이 함께 시작하기로 약속해 봅시다."],"yq":["바쁜 일상 속에서 말씀이 '정보'가 되어 버리고 떨림을 잃지는 않았습니까?","새해의 내 계획표 가운데 하나님이 머무실 자리는 어디에 있습니까?"],"ya":["올해를 돌아보며 하나님께 드리는 감사 편지를 짧게 써 봅시다.","새해 첫 달 동안 출근 전 또는 잠들기 전에 매일성경 묵상을 이어 갈 시간을 정해 봅시다."]}]},"youth":{"2026-12-01":["내가 너를 지명하여 불렀나니","'두려워하지 말라 내가 너를 구속하였고 내가 너를 지명하여 불렀나니 너는 내 것이라.' 오늘 본문의 첫 구절입니다. 하나님은 우리를 '학생 1번'처럼 번호로 부르지 않으시고 이름으로 부르세요. 그리고 '너는 내 것'이라고 하십니다. 2절은 물과 불을 지날 때도 하나님이 함께하신다고 약속해요. 믿는다고 어려움이 없는 것이 아니라, 어려움 속에 하나님이 함께 계신 거예요. 4절은 정말 놀랍습니다. '네가 내 눈에 보배롭고 존귀하며 내가 너를 사랑하였은즉.' 성적이 좋아서, 예뻐서, 착해서가 아니라 그냥 하나님의 것이기 때문에 우리는 보배로워요. 내가 나를 미워하는 날에도 하나님은 나를 존귀하다고 하십니다. 7절은 우리를 지으신 목적도 말해요. '내 영광을 위하여 창조하였다.' 그리고 10절, '너희는 나의 증인'이라고 하십니다. 사랑받은 우리는 그 사랑을 증언하는 사람이에요.",["4절에 내 이름을 넣어 소리 내어 읽어 보세요(○○야, 너는 내 눈에 보배롭고…).","나 자신이 싫어지는 순간 1절과 4절을 떠올려 보세요.","친구에게 '넌 소중한 사람이야'라고 말해 주세요."],"하나님, 저를 이름으로 부르시고 보배롭다 하시니 감사합니다. 제 삶이 주님을 증언하게 해 주세요."],"2026-12-02":["이전 일을 기억하지 말라, 새 일을 행하리라","하나님은 출애굽 때 바다에 길을 내셨던 일을 떠올리게 하신 다음, 뜻밖의 말씀을 하세요. '너희는 이전 일을 기억하지 말며 옛날 일을 생각하지 말라. 보라 내가 새 일을 행하리니 이제 나타낼 것이라… 반드시 내가 광야에 길을 사막에 강을 내리니.' 과거의 은혜를 잊으라는 게 아니라, 과거에만 머물지 말고 앞으로 하실 더 큰 일을 기대하라는 거예요. 지난 실패도, 지난 영광도 나를 묶어 둘 수 없습니다. 그런데 22절 이하에서 하나님은 이스라엘을 꾸짖으세요. 그들은 하나님께 예배하지 않고 오히려 죄로 하나님을 수고롭게 했어요. 그런데도 25절에서 하나님은 놀라운 은혜를 선포하십니다. '나 곧 나는 나를 위하여 네 허물을 도말하는 자니 네 죄를 기억하지 아니하리라.' 하나님은 우리가 잘해서가 아니라 하나님 자신의 사랑 때문에 죄를 지워 주세요. 그 일을 십자가에서 완성하셨습니다.",["지난 실패나 상처 때문에 앞으로 나아가지 못하는 부분이 있다면 18~19절을 붙잡아 보세요.","하나님이 내 삶에 행하실 '새 일'을 기대하며 기도 제목을 적어 보세요.","25절을 묵상하며 죄를 지워 주신 은혜에 감사해 보세요."],"하나님, 과거에 머물지 않고 주님이 행하실 새 일을 기대하게 해 주세요."],"2026-12-03":["나무토막 반은 불 때고, 반은 신으로","하나님은 이스라엘에게 '여수룬'이라는 사랑스러운 이름을 부르시며 약속하세요. '내가 목마른 자에게 물을 주며 마른 땅에 시내가 흐르게 하며 나의 영을 네 자손에게 부어 주리니.' 그리고 다시 선언하십니다. '나는 처음이요 마지막이라 나 외에 다른 신이 없느니라.' 그 다음 이사야는 우상 만드는 과정을 아주 풍자적으로 그립니다. 대장장이는 배고파 힘이 빠질 때까지 일하고, 목수는 줄을 긋고 사람 모양을 새겨요. 압권은 15~17절입니다. 나무 하나를 베어서 반은 불을 피워 고기를 굽고 몸을 녹이고, 남은 반으로 신상을 만들어 '나를 구원하라'며 절해요. 웃기지만 슬픈 장면이죠. 20절은 '그는 재를 먹고 허탄한 마음에 미혹되어 자기 영혼을 구원하지 못한다'고 말합니다. 우리도 내가 만들고 내가 통제하는 것에 내 인생을 맡기고 있지 않은지 돌아봐야 해요.",["내가 만든 것(계획, 성적, 인기)에 '나를 구원해 줘'라고 매달린 적은 없는지 생각해 보세요.","3절을 붙잡고 내 마음에 성령을 부어 달라고 기도해 보세요.","'나는 처음이요 마지막이라'(6절)를 외워 보세요."],"하나님, 제가 만든 것을 의지하지 않고 처음과 마지막이신 주님만 섬기게 해 주세요."],"2026-12-04":["안개처럼 사라진 죄, 이름을 불러 쓰시는 하나님","하나님은 '내가 네 허물을 빽빽한 구름같이, 네 죄를 안개같이 없이하였으니 너는 내게로 돌아오라'고 말씀하십니다. 아침 안개가 해가 뜨면 흔적도 없이 사라지듯, 하나님은 우리 죄를 완전히 지우세요. 순서가 중요해요. 먼저 용서하시고, 그다음 '돌아오라'고 부르십니다. 깨끗해져야 돌아갈 수 있는 게 아니라, 이미 용서하셨으니 돌아오라는 거예요. 그 기쁨에 하늘과 땅과 산과 숲이 노래합니다. 45장에서는 놀라운 이름이 등장해요. 페르시아 왕 '고레스'입니다. 이사야가 이 예언을 할 때는 고레스가 태어나기 약 150년 전이었어요. 하나님은 하나님을 알지도 못하는 이방 왕을 '나의 목자', '기름 부음 받은 자'라고 부르시며 이스라엘을 돌려보내는 데 쓰세요. 7절은 '빛도 어둠도, 평안도 환난도' 하나님의 주권 아래 있다고 선언합니다. 내 인생의 모든 일도 하나님의 손 안에 있어요.",["하나님께 아직 고백하지 못한 죄가 있다면 22절을 믿고 돌아오는 기도를 드려 보세요.","세계 뉴스 하나를 보고, 그 일도 하나님의 주권 아래 있음을 생각하며 기도해 보세요.","좋은 일과 힘든 일 모두 하나님 손에 있음을 믿고 감사 기도를 해 보세요."],"하나님, 안개처럼 제 죄를 지우셨으니 감사합니다. 제 모든 날을 주님 손에 맡깁니다."],"2026-12-05":["토기장이를 신뢰하는 진흙","'하늘이여 위로부터 공의를 뿌리며 구름이여 의를 부을지어다.' 하나님의 구원이 비처럼 내려 땅에서 싹트기를 바라는 기도로 시작해요. 그런데 이어서 하나님은 따지는 사람들에게 말씀하십니다. '질그릇 조각 중 한 조각 같은 자가 자기를 지으신 이와 다툴진대 화 있을진저. 진흙이 토기장이에게 너는 무엇을 만드느냐 할 수 있겠느냐.' 이스라엘 사람 중에는 '왜 하필 이방 왕 고레스를 통해 구원하시냐'고 불평하는 이들이 있었어요. 우리도 '왜 내 키는 이래요? 왜 우리 집은 이래요? 왜 이 학교에 왔어요?'라고 따질 때가 있지요. 하나님께 솔직하게 묻는 것은 괜찮지만, 하나님의 지혜를 의심하며 따지는 것은 다른 문제예요. 15절은 이렇게 고백합니다. '구원자이신 이스라엘의 하나님이여, 진실로 주는 스스로 숨어 계시는 하나님이시니이다.' 하나님이 안 보이는 것 같아도, 하나님은 일하고 계세요. 결국 이방 나라들도 '하나님이 과연 당신 가운데 계시다'고 고백하게 됩니다.",["나에 대해(외모, 환경, 성격) 하나님께 불평했던 것이 있다면 9절을 읽고 하나님의 지혜를 신뢰하는 기도를 해 보세요.","하나님이 숨어 계신 것 같은 일이 있다면 15절로 기도해 보세요.","내가 가진 것 중 하나님이 특별히 만드신 부분에 감사해 보세요."],"토기장이 하나님, 저를 지으신 주님의 지혜를 믿습니다. 주님 뜻대로 빚어 주세요."],"2026-12-06":["땅끝의 모든 백성아, 나를 바라보라","하나님은 이 세상을 '혼돈하게 창조하지 아니하시고 사람이 거주하게 지으신' 분이세요. 우주는 우연히 생긴 게 아니라 하나님이 목적을 가지고 만드셨습니다. 또 하나님은 은밀한 곳에서 몰래 말씀하지 않으시고 공개적으로 진리를 말씀하세요. 반면 우상은 구원하지 못하는 신이에요. 그리고 22절, 놀라운 초대가 나옵니다. '땅의 모든 끝이여 내게로 돌이켜 구원을 받으라 나는 하나님이라 다른 신이 없느니라.' 이 초대는 이스라엘만이 아니라 온 세상 사람들을 향합니다. 19세기 영국의 유명한 설교자 찰스 스펄전은 15살 때 눈보라 때문에 작은 교회에 들어갔다가 이 구절 설교를 들었어요. 설교자가 '젊은이여, 바라보라!'고 외쳤을 때 스펄전은 예수님을 바라보고 구원받았습니다. 구원은 대단한 노력이 아니라 예수님을 '바라보는' 믿음으로 받아요. 23절은 결국 모든 무릎이 하나님께 꿇게 된다고 말합니다.",["22절을 외우고, 스펄전처럼 오늘 예수님을 '바라보는' 시간을 5분 가져 보세요.","우리 반에서 아직 예수님을 모르는 친구를 위해 22절로 기도해 보세요.","창조 세계(하늘, 나무, 동물)를 보며 하나님이 목적을 가지고 만드셨음을 생각해 보세요."],"하나님, 땅끝까지 부르시는 주님을 바라봅니다. 제 친구들도 주님을 바라보게 해 주세요."],"2026-12-07":["짐이 되는 신, 짐을 지시는 하나님","바벨론의 큰 신 '벨'과 '느보'가 등장합니다. 바벨론이 망할 때 사람들은 이 신상들을 짐승 등에 실어 피난을 가요. 신이 사람을 지켜야 하는데, 오히려 사람이 신을 짊어지고 도망치는 거죠. 지친 짐승이 무거운 우상을 지고 비틀거리는 장면이에요. 그런데 하나님은 정반대로 말씀하십니다. '배에서 태어남으로부터 내게 안겼고 태에서 남으로부터 내게 업힌 너희여, 너희가 노년에 이르기까지 내가 그리하겠고 백발이 되기까지 내가 너희를 품을 것이라. 내가 지었은즉 내가 업을 것이요 내가 품고 구하여 내리라.' 우상은 내가 짊어져야 하는 짐이지만, 하나님은 나를 짊어지시는 분이에요. 내가 붙잡는 신앙이 아니라 하나님이 나를 붙드시는 신앙입니다. 성적, 인기, 완벽함 같은 우상은 우리를 지치게 만들어요. 계속 신경 쓰고 유지해야 하니까요. 하지만 하나님은 태어날 때부터 할머니, 할아버지가 될 때까지 우리를 업고 가세요.",["내가 '짊어지고' 다니느라 지치게 만드는 것(완벽주의, 비교 등)이 무엇인지 적어 보세요.","3~4절을 읽으며 하나님께 업혀 가는 나를 그려 보세요.","부모님이 어릴 때 나를 업어 주셨던 이야기를 여쭤보고 하나님의 사랑을 생각해 보세요."],"하나님, 제가 짊어진 무거운 짐을 내려놓습니다. 평생 저를 업고 가 주세요."],"2026-12-08":["영원할 줄 알았던 바벨론의 몰락","바벨론은 당시 세계 최강의 나라였어요. 스스로를 '처녀 딸 바벨론', '열국의 여주인'이라 부르며 '나는 영원히 여주인이 되리라'고 자신만만했습니다. 8절의 말이 핵심이에요. '나뿐이라 나 외에 다른 이가 없도다. 나는 과부로 지내지 아니하며 자녀를 잃어버리는 일도 모르리라.' 이것은 하나님만 하실 수 있는 말('나 외에 다른 이가 없다')을 스스로에게 붙인 교만이었어요. 바벨론은 하나님이 쓰신 징계의 도구였지만, 포로들에게 긍휼을 베풀지 않고 노인에게까지 무거운 멍에를 씌웠습니다. 또 점술과 마술, 별자리 점에 의지했어요. 하나님은 '네가 의지하던 점성가들, 별을 보는 자들, 초하루에 예고하는 자들이 일어나 너를 구원하게 하라. 그들은 초개 같아서 불에 타리니'라고 말씀하세요. 오늘날에도 운세, 타로, 별자리 콘텐츠가 흔하지요. 재미로라도 그런 것에 미래를 맡기지 마세요. 미래는 하나님께 있어요.",["운세, 타로, 별자리 콘텐츠를 재미로라도 보고 있다면 끊어 보세요.","'나밖에 없어'라는 교만한 마음이 내게 있는지 돌아보세요.","약한 사람(후배, 어르신)을 함부로 대하지 않았는지 생각해 보세요."],"하나님, 교만과 점술을 멀리하고 제 미래를 주님께만 맡기게 해 주세요."],"2026-12-09":["고난의 풀무에서 단련하시는 하나님","하나님은 이스라엘을 아주 솔직하게 꾸짖으세요. 그들은 하나님의 이름으로 맹세하지만 진실과 공의가 없었고, 목은 쇠의 힘줄 같고 이마는 놋 같았어요. 고집이 세고 뻔뻔했다는 뜻이죠. 하나님은 일이 이루어지기 전에 미리 예언하셨는데, 그 이유가 '내 우상이 이 일을 했다'고 말하지 못하게 하시려는 것이었어요. 그런데도 하나님은 그들을 끊어 버리지 않으십니다. 9절, '내 이름을 위하여 내가 노하기를 더디 할 것이며 내 영광을 위하여 내가 참고 너를 멸절하지 아니하리라.' 그리고 10절이 오늘의 핵심이에요. '보라 내가 너를 연단하였으나 은처럼 하지 아니하고 너를 고난의 풀무에서 택하였노라.' 금속을 뜨거운 불(풀무)에 넣으면 불순물이 빠져나가고 순수해지지요. 하나님은 우리를 버리시려고가 아니라 깨끗하게 하시려고 어려움을 허락하실 때가 있어요. 힘든 시간은 하나님이 나를 '택하신' 자리일 수 있습니다.",["요즘 겪는 어려움을 '풀무'라고 생각하고, 그 속에서 하나님이 내게서 빼내시려는 불순물이 무엇일지 생각해 보세요.","고집부리며 하나님 말씀을 듣지 않고 있는 부분이 있다면 고백해 보세요.","나를 참아 주시는 하나님(9절)께 감사 기도를 드려 보세요."],"하나님, 고난의 풀무 속에서도 저를 택하시고 깨끗하게 하심을 믿습니다."],"2026-12-10":["네 평강이 강같이 흘렀을 것이다","하나님은 다시 자신을 소개하십니다. '나는 그니 나는 처음이요 또 마지막이라. 내 손이 땅의 기초를 정하였고 내 오른손이 하늘에 폈나니.' 그리고 17~18절에서 마음 아픈 고백을 하세요. '나는 네게 유익하도록 가르치고 너를 마땅히 행할 길로 인도하는 네 하나님 여호와라. 슬프다 네가 나의 명령에 주의하였더라면 네 평강이 강과 같았겠고 네 공의가 바다 물결 같았을 것이며.' 하나님의 말씀은 우리를 묶어 두는 규칙이 아니라 우리를 유익하게 하는 가르침이에요. 부모님 말씀을 안 듣고 후회한 적 있지요? '그때 들었으면 좋았을 텐데.' 하나님도 같은 마음으로 안타까워하세요. 그래도 하나님은 포기하지 않으시고 '바벨론에서 나와 갈대아인을 피하라'고 다시 부르십니다. 출애굽 때 반석에서 물을 내셨듯 돌보시겠다고요. 하지만 마지막 22절은 경고입니다. '악인에게는 평강이 없다.' 진짜 평안은 하나님 말씀을 따를 때 강물처럼 흘러요.",["최근 하나님 말씀(또는 부모님 말씀)을 듣지 않아 후회한 일이 있는지 돌아보세요.","오늘 말씀 중 하나를 골라 그대로 순종해 보고 마음의 평안을 느껴 보세요.","18절을 내 이름을 넣어 읽어 보세요."],"하나님, 주님의 명령을 귀 기울여 듣고 따라 강물 같은 평강을 누리게 해 주세요."],"2026-12-11":["헛수고한 것 같을 때","두 번째 '종의 노래'입니다. 종은 '여호와께서 태에서부터 나를 부르셨고 내 어머니의 복중에서부터 내 이름을 기억하셨다'고 말해요. 그 입은 날카로운 칼 같고, 하나님은 그를 화살처럼 화살통에 숨겨 두셨어요. 그런데 4절에서 종은 이렇게 고백합니다. '나는 말하기를 내가 헛되이 수고하였으며 무익하게 공연히 내 힘을 다하였다 하였도다. 그러나 참으로 나에 대한 판단이 여호와께 있고 나의 보응이 나의 하나님께 있느니라.' 열심히 했는데 아무 결과도 없는 것 같은 순간, 기도했는데 변화가 없어 보이는 순간이 있지요. 이 종(궁극적으로 예수님)도 그런 마음을 아세요. 그런데 하나님의 대답은 놀랍습니다. '네가 이스라엘만 회복시키는 것은 너무 작은 일이다. 내가 너를 이방의 빛으로 삼아 나의 구원을 베풀어서 땅 끝까지 이르게 하리라.' 실패처럼 보이는 십자가가 온 세상을 구원하는 길이 되었어요. 내 수고도 하나님 손에서 헛되지 않습니다.",["열심히 했는데 헛수고처럼 느껴지는 일이 있다면 4절로 기도하며 결과를 하나님께 맡겨 보세요.","하나님이 태어나기 전부터 나를 아셨다는 1절을 묵상해 보세요.","세계 선교를 위해, 특히 복음을 모르는 나라를 위해 기도해 보세요."],"하나님, 제 수고가 헛되어 보일 때도 저에 대한 판단이 주님께 있음을 믿게 해 주세요."],"2026-12-12":["엄마는 잊어도 하나님은 잊지 않아요","시온(예루살렘)이 말합니다. '여호와께서 나를 버리시며 주께서 나를 잊으셨다.' 오랜 포로 생활 속에서 버림받았다고 느낀 거예요. 하나님의 대답은 성경에서 가장 따뜻한 말씀 중 하나입니다. '여인이 어찌 그 젖 먹는 자식을 잊겠으며 자기 태에서 난 아들을 긍휼히 여기지 않겠느냐. 그들은 혹시 잊을지라도 나는 너를 잊지 아니할 것이라. 내가 너를 내 손바닥에 새겼고.' 세상에서 가장 강한 사랑이라는 엄마의 사랑보다 하나님의 사랑이 더 크다는 거예요. 그리고 손바닥에 새겼다는 표현은 지워지지 않게 새겼다는 뜻이에요. 십자가에서 못 박히신 예수님의 손을 떠올리게 하지요. 이어서 하나님은 흩어진 자녀들이 돌아와 땅이 좁을 정도가 될 것이라고 약속하세요. 50장에서는 '내가 너희를 판 증서가 어디 있느냐'고 물으시며, 이스라엘이 버림받은 게 아니라 자기 죄 때문에 팔렸다는 것을 알려 주십니다. 그래도 하나님은 구원할 능력이 있으세요.",["'하나님이 나를 잊으셨다'고 느낀 적이 있다면 15~16절을 읽고 손바닥을 바라보며 기도해 보세요.","나를 돌봐 주는 부모님(보호자)께 감사 표현을 해 보세요.","주변에 외롭고 잊힌 것 같은 친구에게 먼저 연락해 보세요."],"하나님, 저를 주님의 손바닥에 새기시고 결코 잊지 않으시니 감사합니다."],"2026-12-13":["아침마다 깨우시는 하나님의 학생","세 번째 '종의 노래'예요. 종은 이렇게 말합니다. '주 여호와께서 학자들의 혀를 내게 주사 나로 곤고한 자를 말로 어떻게 도와줄 줄을 알게 하시고 아침마다 깨우치시되 나의 귀를 깨우치사 학자들같이 알아듣게 하시도다.' 여기서 '학자'는 '배우는 사람, 제자'라는 뜻이에요. 종은 날마다 아침에 하나님께 먼저 배우고, 그 말씀으로 지친 사람을 도와요. 아침에 휴대폰보다 말씀을 먼저 펼치는 것, 그것이 하나님의 제자의 모습입니다. 그런데 이 종은 순종하다가 고난을 당해요. '나를 때리는 자들에게 내 등을 맡기며 나의 수염을 뽑는 자들에게 나의 뺨을 맡기며.' 예수님이 십자가 전에 당하신 일 그대로죠. 그래도 종은 '얼굴을 부싯돌같이 굳게 하고' 물러서지 않습니다. 51장은 '아브라함과 사라를 생각하라'고 해요. 한 사람을 불러 큰 민족을 만드신 하나님이 황무지를 에덴처럼 바꾸실 거예요.",["내일 아침, 휴대폰을 보기 전에 성경 한 구절을 먼저 읽어 보세요.","오늘 배운 말씀으로 힘들어하는 친구에게 한마디 격려를 건네 보세요.","옳은 일 때문에 놀림받을 때 7절처럼 '부끄럽지 않다'고 마음먹어 보세요."],"하나님, 아침마다 제 귀를 깨우셔서 말씀을 배우고 지친 친구를 돕는 제자가 되게 해 주세요."],"2026-12-14":["깨소서, 여호와의 팔이여","'깰지어다 깰지어다 능력을 입을지어다 여호와의 팔이여.' 이스라엘이 하나님께 '일어나 주세요!'라고 부르짖어요. 옛날 출애굽 때 바다를 말리고 깊은 곳에 길을 내셨던 그 능력을 다시 보여 달라는 기도예요. 하나님은 11절로 대답하십니다. '여호와께 구속받은 자들이 돌아와 노래하며 시온으로 돌아오니 영원한 기쁨이 그들의 머리 위에 있고 슬픔과 탄식이 달아나리이다.' 그리고 12절에서 질문하세요. '나 곧 나는 너희를 위로하는 자라. 너는 어떠한 자이기에 죽을 사람을 두려워하며 풀같이 될 사람의 아들을 두려워하느냐.' 우리는 하나님보다 사람을 더 두려워할 때가 있어요. 친구들의 시선, 선생님의 평가, 단톡방의 분위기… 하지만 그들도 결국 풀처럼 시드는 사람일 뿐입니다. 하늘을 펴고 땅의 기초를 놓으신 하나님을 잊으면 사람이 무서워져요. 하나님은 '너는 내 백성이라'고 말씀하시며 우리 입에 말씀을 두시고 손 그늘로 덮어 주십니다.",["내가 하나님보다 더 두려워하는 사람(또는 시선)이 있는지 솔직하게 생각해 보세요.","친구들 눈치 때문에 하지 못했던 옳은 일 하나를 용기 내어 해 보세요.","11절을 읽고 영원한 기쁨을 주실 하나님께 감사해 보세요."],"하나님, 사람의 시선보다 주님을 더 크게 보게 하시고 주님의 위로를 누리게 해 주세요."],"2026-12-15":["산을 넘는 발, 좋은 소식","예루살렘은 하나님의 진노의 잔을 마시고 비틀거리는 사람처럼 쓰러져 있었어요. 그런데 하나님이 그 잔을 빼앗아 압제자들에게 주십니다. '깰지어다 시온이여, 아름다운 옷을 입을지어다. 티끌을 털어 버리고 일어나라.' 그리고 정말 아름다운 장면이 나옵니다. '좋은 소식을 전하며 평화를 공포하며 복된 좋은 소식을 가져오며 구원을 공포하며 시온을 향하여 이르기를 네 하나님이 통치하신다 하는 자의 산을 넘는 발이여 어찌 그리 아름다운가.' 전쟁터에서 승리 소식을 들고 산을 넘어 달려오는 전령을 떠올려 보세요. 그 사람의 발은 먼지투성이겠지만, 기다리던 사람들 눈에는 너무나 아름다워요. 바울은 로마서 10장에서 이 구절을 복음 전하는 사람들에게 적용합니다. 복음을 전하는 우리의 발도 하나님 보시기에 아름다워요. 마지막에 하나님은 '너희는 떠날지어다'고 하시며 '여호와께서 너희 앞에 가시며 이스라엘의 하나님이 너희 뒤에서 호위하신다'고 약속하세요.",["7절을 외우고, 복음 전하는 내 발이 아름답다는 것을 기억해 보세요.","교회에 한번 같이 가자고 초대하고 싶은 친구를 정해 보세요.","12절처럼 앞뒤에서 지켜 주시는 하나님을 생각하며 등굣길에 기도해 보세요."],"하나님, 제 발이 좋은 소식을 전하는 아름다운 발이 되게 해 주세요."],"2026-12-16":["그가 찔림은 우리의 허물 때문이라","오늘 본문은 구약에서 예수님의 십자가를 가장 분명하게 보여 주는 말씀이에요. 네 번째 '종의 노래'입니다. 이 종은 고운 모양도 풍채도 없어서 사람들이 귀하게 여기지 않았어요. 멸시받고 버림받고, 간고를 많이 겪은 분이었습니다. 사람들은 '하나님께 벌 받아서 저렇게 된 거야'라고 생각했어요. 그런데 4~5절이 진실을 밝힙니다. '그는 실로 우리의 질고를 지고 우리의 슬픔을 당하였거늘… 그가 찔림은 우리의 허물 때문이요 그가 상함은 우리의 죄악 때문이라. 그가 징계를 받으므로 우리는 평화를 누리고 그가 채찍에 맞으므로 우리는 나음을 받았도다.' 6절은 우리 모습을 정확히 그려요. '우리는 다 양 같아서 그릇 행하여 각기 제 길로 갔거늘 여호와께서는 우리 모두의 죄악을 그에게 담당시키셨도다.' 종은 털 깎는 양처럼 잠잠히 고난을 받았고, 결국 '자기 영혼의 수고한 것을 보고 만족하게' 됩니다. 이것이 부활입니다. 예수님이 '나' 때문에 찔리셨어요.",["5절의 '우리'를 '나'로 바꿔 소리 내어 읽어 보세요.","6절처럼 내가 '제 길로' 간 부분이 무엇인지 고백해 보세요.","성탄절을 앞두고, 예수님이 이 땅에 오신 진짜 이유를 친구에게 나눠 보세요."],"예수님, 저 때문에 찔리시고 상하신 주님을 사랑합니다. 그 사랑에 감사합니다."],"2026-12-17":["장막터를 넓혀라","53장에서 종의 고난과 승리를 본 다음, 54장은 기쁨의 노래로 시작해요. '잉태하지 못하며 출산하지 못한 너는 노래할지어다.' 아이를 낳지 못해 슬퍼하던 여인처럼 쓸쓸했던 이스라엘에게, 하나님은 자녀가 넘쳐날 것이라고 약속하세요. 그래서 '네 장막터를 넓히며 네 처소의 휘장을 아끼지 말고 널리 펴되 너의 줄을 길게 하며 너의 말뚝을 견고히 할지어다'라고 하십니다. 하나님이 하실 큰일을 기대하며 미리 준비하라는 거예요. 1792년 선교사 윌리엄 캐리는 이 본문으로 '하나님께 위대한 일을 기대하라, 하나님을 위해 위대한 일을 시도하라'는 설교를 했고, 그 설교가 현대 선교의 시작이 되었어요. 10절도 놓치지 마세요. '산들이 떠나며 언덕들은 옮겨질지라도 나의 자비는 너를 떠나지 아니하며 나의 화평의 언약은 흔들리지 아니하리라.' 17절은 '너를 치려고 제조된 모든 연장이 쓸모가 없을 것'이라 약속합니다.",["하나님께 기대하는 '큰일'을 하나 적고 그것을 위해 기도해 보세요.","윌리엄 캐리의 말을 따라 하나님을 위해 시도해 볼 일 하나를 정해 보세요.","10절을 외워 흔들리는 날에 붙잡아 보세요."],"하나님, 주님께 위대한 일을 기대하고 주님을 위해 위대한 일을 시도하게 해 주세요."],"2026-12-18":["돈 없이 와서 사 먹으라","하나님이 아주 이상한 초대장을 보내세요. '목마른 사람 다 와라! 돈 없는 사람도 와라! 와서 사 먹어라. 그런데 돈은 안 내도 돼.' 사는데 돈을 안 낸다니, 말이 안 되죠? 이게 바로 '은혜'예요. 은혜는 내가 잘해서 받는 보상이 아니라, 하나님이 그냥 주시는 선물이에요. 2절에서 하나님이 물으세요. '너희는 왜 배부르지도 않은 것에 돈과 힘을 쓰니?' 생각해 보면 우리도 그래요. 새 게임 아이템, 유행하는 옷, 끝없이 넘기는 쇼츠 영상… 그때는 좋은데 금방 또 허전하잖아요. 마음속 진짜 배고픔은 하나님만 채우실 수 있어요. 3절에서 하나님은 다윗에게 하신 약속, 절대 깨지지 않는 약속을 우리에게도 주시겠대요. 이 약속은 다윗의 후손으로 오신 예수님을 통해 이루어졌어요. 6~7절은 '하나님을 만날 수 있을 때 찾으라'고 해요. 나쁜 길에서 돌아오면 하나님은 '너그럽게 용서하신다'고 약속하세요. 8~9절에서는 '내 생각은 너희 생각과 다르다'고 하세요. 시험, 친구 관계, 진로가 내 생각대로 안 될 때가 있죠? 그런데 하나님의 계획은 내 생각보다 훨씬 높고 좋아요. 10~11절은 비와 눈이 내려 땅에서 싹이 나게 하는 것처럼, 하나님 말씀도 그냥 사라지지 않고 꼭 열매를 맺는다고 약속해요. 오늘 읽은 말씀이 당장은 별것 아닌 것 같아도, 씨앗처럼 내 안에서 자라고 있어요.",["진짜 만족을 주지 못하는데 시간과 돈을 많이 쓰는 것이 무엇인지 점검해 보세요.","내 생각과 달리 흘러간 일이 있다면 8~9절로 하나님의 길을 신뢰하는 기도를 해 보세요.","11절을 믿고 매일 말씀 읽기를 계속해 보세요."],"하나님, 값없이 주시는 은혜로 제 목마름을 채워 주시고 말씀이 제 안에서 열매 맺게 해 주세요.",[["은혜","내가 잘해서 받는 상이 아니라 하나님이 그냥 주시는 선물"],["언약","하나님이 하신, 절대 깨지지 않는 약속"],["악인","하나님을 무시하고 나쁜 길로 가는 사람"]]],"2026-12-19":["만민이 기도하는 집","옛날 이스라엘에는 성전 모임에 들어갈 수 없는 사람들이 있었어요. 다른 나라 사람(이방인)과, 몸에 상처를 입어 아이를 낳을 수 없게 된 '고자(내시)'였어요. 그 사람들은 '하나님이 나를 빼 버리실 거야', '나는 바짝 마른 나무 같아'라며 슬퍼했어요. 혹시 나도 '나는 어디에도 끼지 못해', '나는 쓸모없어'라고 느낀 적 있나요? 그런데 하나님은 놀라운 말씀을 하세요. 하나님을 사랑하고 약속을 지키는 사람이라면, 내시에게도 '아들딸보다 더 좋은 이름을 주어 영원히 잊히지 않게 하겠다'고요. 다른 나라 사람도 하나님께 나오면 하나님의 거룩한 산으로 데려와 기쁘게 해 주시겠대요. 그리고 7절, '내 집은 모든 사람이 기도하는 집이라 불릴 거야.' 예수님은 성전에서 장사하던 사람들을 쫓아내실 때 바로 이 말씀을 하셨어요. 교회는 특별한 사람만 들어가는 VIP 클럽이 아니라, 누구든 환영받는 곳이에요. 실제로 사도행전 8장에는 에티오피아 내시가 예수님을 믿고 세례받는 장면이 나와요. 이사야의 약속이 진짜 이루어진 거죠. 8절은 하나님이 '이미 모은 사람 말고도 또 모으신다'고 해요. 하나님의 마음은 지금도 넓어지고 있어요. 우리 교회와 우리 반에서 '끼지 못하는 친구'는 누구일까요? 하나님의 집이 넓은 것처럼, 내 마음의 문도 넓혀 봐요.",["교회에 처음 온 친구나 낯선 사람이 있으면 먼저 다가가 인사해 보세요.","소외된 친구(전학생, 혼자 다니는 친구)에게 함께하자고 말해 보세요.","사도행전 8:26~39 에티오피아 내시 이야기를 찾아 읽어 보세요."],"하나님, 우리 교회가 모든 사람이 환영받고 기도하는 집이 되게 하시고, 저도 먼저 환영하는 사람이 되게 해 주세요.",[["이방인","이스라엘 백성이 아닌 다른 나라 사람"],["고자(내시)","몸에 상처를 입어 아이를 낳을 수 없게 된 사람. 왕궁에서 일하는 경우가 많았어요"],["안식일","하나님이 정하신 쉼과 예배의 날 (우리에게는 주일)"]]],"2026-12-20":["잠자는 파수꾼, 그리고 나를 피난처로 삼는 자","하나님은 이스라엘 지도자들을 '눈먼 경비원', '짖지 못하는 개'라고 혼내세요. 집을 지키는 개는 도둑이 오면 '멍멍!' 짖어서 알려 줘야 하잖아요. 그런데 이 개들은 짖지도 않고 누워서 잠만 자는 거예요. 지도자들은 자기 배만 채우고 '내일도 오늘처럼 놀자!' 하면서 술에 취해 살았어요. 그래서 착한 사람이 억울하게 죽어도 아무도 신경 쓰지 않았어요. 그런데 하나님은 그 의인을 잊지 않으세요. 1~2절은 의인이 하나님 품에서 '평안'에 들어간다고 말해요. 세상은 몰라줘도 하나님은 다 아세요. 57장에는 사람들이 우상을 섬기는 모습이 나와요. 나무 아래, 골짜기에서 가짜 신에게 제사하고, 심지어 자기 아이까지 바쳤어요. 정말 끔찍하죠. 10절은 '길이 멀어 피곤해도 헛되다고 말하지 않았다'고 해요. 지쳐도 멈추지 못하고 계속 따라간 거예요. 우리에게도 그런 게 있지 않나요? 새벽까지 못 끄는 게임, 계속 확인하게 되는 '좋아요' 숫자, 친구들한테 인정받으려는 마음… 이것도 내 마음의 우상이 될 수 있어요. 11절에서 하나님이 물으세요. '너는 누가 그렇게 무서워서 나를 잊었니?' 하지만 13절이 희망이에요. '나를 믿고 기대는 사람은 땅을 얻고 내 거룩한 산을 선물로 받을 거야.' 지쳐도 멈추지 못하는 삶 말고, 하나님께 기대는 삶이 진짜 승리예요.",["친구가 위험한 길(나쁜 습관, 유혹)로 가고 있을 때 사랑으로 '짖어 주는' 파수꾼이 되어 보세요.","지쳐도 멈추지 못하고 계속 붙잡고 있는 것이 있다면 '이건 헛되다'고 인정해 보세요.","13절 하반절을 붙잡고 하나님을 피난처로 삼는 기도를 해 보세요."],"하나님, 깨어 있는 파수꾼이 되게 하시고 헛된 것을 좇지 않고 주님만 의지하게 해 주세요.",[["파수꾼","성벽 위에서 적이 오는지 지켜보고 알려 주는 경비원"],["우상","하나님보다 더 사랑하고 의지하는 모든 것"],["의뢰하다","믿고 기대다, 맡기다"]]],"2026-12-21":["높은 곳에 계시면서 낮은 자와 함께하시는 하나님","14절에서 하나님은 '길을 닦고 걸림돌을 치워라!'라고 하세요. 하나님께 돌아오려는 사람들이 넘어지지 않도록 길을 깨끗하게 하라는 거예요. 그리고 15절, 이사야서에서 손꼽히게 아름다운 말씀이 나와요. 우주보다 크고 영원히 계신 거룩한 하나님이 말씀하세요. '나는 가장 높고 거룩한 곳에 있어. 그런데 동시에, 잘못을 뉘우치고 마음이 낮아진 사람 곁에도 있어.' 엄청 높으신 분이 엄청 가까이 오시는 거예요. 왜 오실까요? 지치고 무너진 마음을 다시 살리시려고요. 시험을 망쳤을 때, 친구한테 상처받았을 때, 내가 잘못해서 마음이 무거울 때가 있죠? 하나님은 잘난 척하는 사람보다 '하나님, 저 잘못했어요. 저 힘들어요'라고 솔직하게 말하는 사람에게 더 가까이 오세요. 16~18절에서 하나님은 '내가 영원히 화내지 않을 거야. 네 길을 다 봤지만 그래도 고쳐 주고 이끌어 주고 위로해 줄게'라고 하세요. 19절은 '멀리 있는 사람에게도, 가까이 있는 사람에게도 평화가 있을 거야'라고 해요. 교회에 오래 다닌 친구에게도, 처음 온 친구에게도 똑같이 주시는 평화예요. 그런데 20~21절은 악인을 '파도가 계속 치는 바다'에 비유해요. 하나님 없이 사는 마음은 늘 출렁이고 불안해서 진짜 평화가 없어요. 진짜 평화는 '내가 잘해서'가 아니라, 낮아진 마음에 찾아오시는 하나님께서 주세요.",["교만한 마음이 있었다면 오늘 하나님께 겸손히 고백하는 기도를 드려 보세요.","친구가 하나님께 오는 데 내가 '걸림돌'이 되고 있지는 않은지 생각해 보세요.","마음이 무너진 날 15절을 기억하며 하나님께 가까이 나아가 보세요."],"높고 거룩하신 하나님, 겸손하고 통회하는 마음으로 주님 곁에 머물게 해 주세요.",[["통회하다","잘못을 깊이 뉘우치며 마음 아파하다"],["소생시키다","죽어 가던 것을 다시 살아나게 하다"],["평강","하나님이 주시는 깊은 평화와 안심"]]],"2026-12-22":["하나님이 기뻐하시는 금식","이스라엘 사람들이 하나님께 투덜거려요. '우리가 굶으면서 금식까지 했는데, 왜 하나님은 안 봐 주세요?' 금식은 밥을 굶으면서 하나님께 집중해 기도하는 거예요. 그런데 하나님의 대답이 뜨끔해요. '너희는 금식하는 날에도 자기 이익만 챙기고, 일하는 사람들을 괴롭히고, 싸우고, 주먹질까지 하잖아.' 겉으로는 고개를 숙이고 슬픈 척했지만, 마음과 행동은 하나도 안 바뀐 거예요. 이걸 '보여 주기식 신앙'이라고 해요. 6~7절에서 하나님이 진짜 원하시는 걸 말씀하세요. 억울하게 묶인 사람을 풀어 주고, 배고픈 사람에게 내 음식을 나누고, 집 없는 사람을 돌보고, 옷 없는 사람에게 옷을 주고, 내 가족을 모른 척하지 않는 것. 한마디로, 하나님을 사랑하는 마음이 이웃 사랑으로 흘러넘쳐야 한다는 거예요. 교회에서는 찬양을 열심히 하는데, 학교에서는 친구를 무시하거나 단톡방에서 누군가를 따돌린다면? 하나님은 기뻐하지 않으세요. 이렇게 살면 8절, '네 빛이 새벽처럼 비친다'고 하세요. 9절에서는 우리가 부르면 하나님이 '나 여기 있어!' 하고 대답해 주신대요. 11절은 '물을 잘 준 정원', '마르지 않는 샘'처럼 된다고 해요. 13~14절은 안식일(우리에게는 주일)을 귀찮은 날이 아니라 '즐거운 날'로 부르라고 해요. 주일은 하나님과 함께 기뻐하는 날이에요.",["교회에서의 내 모습과 학교·집에서의 내 모습이 다르지 않은지 돌아보세요.","이번 주에 어려운 이웃을 위해 무언가(간식 나눔, 기부, 봉사)를 실천해 보세요.","주일을 '귀찮은 날'이 아니라 '즐거운 날'로 보내는 방법을 하나 정해 보세요."],"하나님, 겉모습만이 아니라 이웃을 사랑하는 진짜 경건으로 주님을 기쁘시게 하게 해 주세요.",[["금식","밥을 먹지 않고 하나님께 집중해 기도하는 것"],["압제","힘센 사람이 약한 사람을 억누르고 괴롭히는 것"],["경건","하나님을 사랑하고 두려워하며 바르게 사는 모습"]]],"2026-12-23":["하나님의 손이 짧아서가 아니라","'하나님 손이 짧아서 못 구해 주시는 게 아니야. 귀가 안 들려서 못 들으시는 것도 아니야. 너희 죄가 너희와 하나님 사이에 벽을 쌓은 거야.' 기도해도 응답이 없는 것 같을 때가 있죠? 하나님이 힘이 없으셔서가 아니라, 내 죄가 하나님과 나 사이를 막고 있을 수도 있다는 뜻이에요. 3~8절에는 그 죄들이 나와요. 거짓말하는 입술, 나쁜 일을 꾸미는 생각, 남을 해치는 손… 5~6절은 그걸 '독사의 알'과 '거미줄'에 비유해요. 거미줄로 옷을 만들면 몸을 가릴 수 있을까요? 아니죠. 죄로 만든 계획은 결국 아무것도 지켜 주지 못해요. 9절부터는 사람들이 '우리가' 잘못했다고 고백해요. '빛을 기다렸는데 어둠뿐이에요', '대낮에도 넘어져요.' 14절은 '정의가 뒤로 밀려나고, 정직은 길바닥에 쓰러졌다'고 해요. 뉴스를 보면 지금 세상도 비슷하지 않나요? 그런데 16절에 대반전이 있어요. 아무도 해결할 사람이 없자, 하나님이 직접 팔을 걷어붙이고 구하러 오세요! 17절에서 하나님은 '공의'를 갑옷처럼 입고 '구원'을 투구처럼 쓰세요. 바울은 이 모습을 에베소서 6장의 '하나님의 전신 갑주'로 설명했어요. 그리고 20절, '구원자가 시온에 오신다.' 그분이 바로 이틀 뒤 성탄절에 우리가 기뻐할 예수님이에요. 내 죄의 벽을 허무시려고 직접 오신 분이에요.",["기도하기 전에 나와 하나님 사이를 막고 있는 죄가 없는지 먼저 돌아보세요.","거짓말이나 험담 같은 '입술의 죄'를 오늘 하루 조심해 보세요.","에베소서 6:13~17 전신 갑주와 오늘 본문 17절을 비교해 읽어 보세요."],"하나님, 저와 주님 사이를 막는 죄를 회개합니다. 직접 오셔서 구원하신 예수님을 찬양합니다.",[["죄악","하나님의 뜻을 어기는 생각·말·행동"],["중재자","갈라진 둘 사이에 서서 다시 이어 주는 사람"],["구속자","값을 치르고 우리를 죄에서 건져 내시는 분, 예수님"]]],"2026-12-24":["일어나라, 빛을 발하라","내일이 성탄절이에요! 오늘 말씀은 성탄 전날 읽기에 딱이에요. '일어나라! 빛을 비춰라! 네 빛이 왔고, 하나님의 영광이 네 위에 떠올랐다.' 2절은 '어둠이 온 세상을 덮어도, 하나님은 너희 위에 빛으로 오신다'고 해요. 세상이 아무리 어둡고 답답해도, 하나님의 빛은 꺼지지 않아요. 여기서 꼭 기억할 게 있어요. '네 빛이 왔다'는 거예요. 우리가 스스로 빛을 만드는 게 아니에요. 달은 혼자 빛나지 못하고 해의 빛을 받아서 밤을 밝히잖아요. 우리도 예수님의 빛을 받아서 세상에 비추는 '달' 같은 존재예요. 3절은 '나라들과 왕들이 그 빛을 보고 찾아온다'고 하고, 6절은 스바 사람들이 '금과 유향'을 들고 온다고 해요. 어디서 들어 본 것 같죠? 맞아요, 동방박사들이 아기 예수님께 금과 유향과 몰약을 드린 장면이요! 이사야가 수백 년 전에 미리 보여 준 거예요. 18절에서는 성벽을 '구원', 성문을 '찬송'이라 부르게 된대요. 19~20절은 더 놀라워요. 해와 달이 필요 없어지고, 하나님이 직접 영원한 빛이 되셔서 슬픈 날이 끝난다고 해요. 요한계시록에 나오는 천국 모습이에요. 예수님은 '나는 세상의 빛이다'라고 하셨고, 우리에게는 '너희는 세상의 빛이다'라고 하셨어요. 이번 성탄, 내가 받은 빛을 누구에게 비춰 줄 수 있을까요?",["성탄 이브, 어두운 곳에 있는 친구(외롭거나 힘든 친구)에게 따뜻한 성탄 메시지를 보내 보세요.","마태복음 2:1~11 동방박사 이야기와 6절을 함께 읽어 보세요.","내가 하나님의 빛을 반사하는 '달'처럼 살 수 있는 방법 한 가지를 정해 보세요."],"세상의 빛 예수님, 제게 비친 주님의 빛을 어두운 세상에 반사하며 살게 해 주세요.",[["영광","하나님의 크고 아름다우심이 환하게 드러나는 것"],["유향","좋은 향을 내는 귀한 나무 진액. 예배 때 쓰던 향품"],["시온","예루살렘, 또는 하나님의 백성을 가리키는 말"]]],"2026-12-25":["예수님의 취임 연설","메리 크리스마스! 오늘은 예수님이 이 땅에 오신 날을 기뻐하는 날이에요. 오늘 본문 1~2절은 예수님이 처음 사역을 시작하실 때, 고향 나사렛 회당에서 직접 소리 내어 읽으신 말씀이에요(누가복음 4장). 일종의 '취임 연설'이죠. '하나님의 영이 내게 오셨다. 하나님이 나를 보내신 이유는 가난한 사람에게 기쁜 소식을 전하고, 마음이 부서진 사람을 고쳐 주고, 갇힌 사람을 풀어 주기 위해서다.' 예수님은 이 말씀을 읽고 '이 말씀이 오늘 이루어졌다'고 하셨어요. 그러니까 예수님은 그냥 착한 선생님으로 오신 게 아니라, 이사야가 약속했던 바로 그 '구원자'로 오신 거예요. 3절은 정말 멋진 '교환'을 보여 줘요. 슬퍼서 머리에 뒤집어쓴 재 대신 멋진 꽃관을, 눈물 대신 기쁨을, 걱정 대신 찬양의 옷을 주신대요. 내 슬픔과 걱정을 예수님께 드리면, 예수님은 기쁨과 찬양으로 바꿔 주세요. 우리가 뭘 잘해서 받는 게 아니라 은혜로 받는 선물이에요. 그렇게 변화된 사람을 '하나님이 심으신 의의 나무'라고 부른대요. 10절에서 이사야는 신이 나서 외쳐요. '하나님이 나에게 구원의 옷을 입혀 주셨다! 결혼식 날 신랑 신부처럼 멋지게 꾸며 주셨다!' 내 힘으로 만든 옷이 아니라 예수님이 입혀 주신 옷이에요. 오늘 성탄절, 내 마음의 '재'는 무엇인가요? 예수님께 드리고 기쁨으로 바꿔 받아요.",["누가복음 4:16~21을 찾아 읽고 오늘 본문과 비교해 보세요.","3절처럼 내 '재(슬픔, 근심)'를 예수님께 드리고 '화관(기쁨)'을 받는 기도를 해 보세요.","성탄절에 외로운 사람(어르신, 혼자 있는 친구)에게 작은 선물이나 인사를 전해 보세요."],"예수님, 저를 자유하게 하시려고 이 땅에 오신 주님의 탄생을 기뻐하고 감사합니다.",[["기름 부음","하나님이 특별한 일을 맡기려고 사람을 세우시는 표시. '메시아(그리스도)'가 '기름 부음 받은 자'라는 뜻이에요"],["복음","예수님이 우리를 구원하신 기쁜 소식"],["화관","꽃이나 보석으로 만든 머리 장식, 기쁨과 영광의 상징"]]],"2026-12-26":["새 이름, 헵시바","1절에서 하나님이 강하게 말씀하세요. '나는 예루살렘이 다시 빛날 때까지 절대 가만히 있지 않을 거야. 쉬지 않을 거야!' 하나님은 우리를 회복시키는 일을 중간에 포기하지 않으세요. 2~4절에서는 새 이름을 주신대요. 전에는 '버림받은 애', '황무지(아무것도 자라지 않는 땅)'라고 불렸는데, 이제는 '헵시바', '쁄라'라고 불릴 거래요. 헵시바는 '내가 너를 정말 기뻐해'라는 뜻이고, 쁄라는 '결혼한 신부'라는 뜻이에요. 5절은 '신랑이 신부를 보며 기뻐하는 것처럼, 하나님이 너를 기뻐하신다'고 해요. 생각해 보세요. 하나님은 나를 '어쩔 수 없이 참아 주시는' 게 아니라, 나를 보며 기뻐하세요! 친구들이 붙인 별명, 성적표 숫자, 내가 나에게 붙인 '나는 실패자', '나는 못생겼어', '나는 쓸모없어' 같은 이름은 하나님이 주신 이름이 아니에요. 6~7절에는 성벽 위에서 밤낮 지키는 '파수꾼'이 나와요. 하나님은 파수꾼들에게 '하나님이 다 이루실 때까지 쉬지 말고 기도해. 하나님도 쉬시지 못하게 계속 졸라!'라고 하세요. 하나님은 우리가 계속 기도하는 걸 귀찮아하지 않고 오히려 좋아하세요. 10절은 '길을 닦아라, 돌을 치워라' 하며 사람들이 하나님께 올 수 있게 길을 만들라고 해요. 12절에서 하나님의 사람들은 '거룩한 백성', '하나님이 찾아낸 사람', '버림받지 않은 사람'이라 불려요. 이게 진짜 내 이름이에요.",["나 자신에게 붙인 부정적인 '이름'이 있다면 적고, 그 위에 '헵시바(하나님의 기쁨)'라고 써 보세요.","한 가지 기도 제목을 정해 응답될 때까지 '쉬지 않고' 매일 기도해 보세요.","친구에게 상처 주는 별명을 부르지 않기로 결심해 보세요."],"하나님, 저를 기뻐하시고 새 이름으로 불러 주시니 감사합니다.",[["헵시바","'나의 기쁨이 그에게 있다'는 뜻의 히브리어 이름"],["쁄라","'결혼한 여자'라는 뜻. 하나님과 하나 된 백성을 가리켜요"],["황무지","풀 한 포기 자라지 않는 버려진 땅"]]],"2026-12-27":["그들의 모든 환난에 동참하신 하나님","63장은 조금 무서운 장면으로 시작해요. 빨간 옷을 입은 용사가 에돔(이스라엘을 괴롭히던 나라)에서 걸어와요. '왜 옷이 빨개요?' 하고 묻자, '포도즙을 짜는 통을 혼자 밟았다'고 대답해요. 하나님이 악한 사람들을 심판하셨다는 뜻이에요. 하나님은 착한 사람이 괴롭힘당하는 걸 그냥 두지 않으세요. 하나님은 공평하고 정의로운 분이에요. 그런데 7절부터 분위기가 확 바뀌어요. 이사야가 하나님의 사랑을 기억하며 찬양해요. 그리고 9절, 정말 위로가 되는 말씀이 나와요. '그들이 고난당할 때 하나님도 함께 고난당하셨다. 사랑과 자비로 그들을 구하시고, 옛날부터 그들을 안아 들고 다니셨다.' 내가 아플 때, 왕따당할 때, 부모님이 싸우실 때, 성적 때문에 울 때… 하나님은 멀리서 팔짱 끼고 구경하시는 분이 아니에요. 내 옆에서 같이 아파하시는 분이에요. 그래서 예수님이 직접 사람이 되어 우리 곁으로 오신 거예요. 그런데 10절은 슬퍼요. '그들이 하나님을 배신해서 성령님을 슬프게 했다.' 우리가 죄를 지으면 성령님이 마음 아파하세요. 11~14절에서 사람들은 옛날 일을 기억해요. '모세 때 바다를 가르고 우리를 건너게 하신 하나님은 지금 어디 계실까?' 하나님이 예전에 해 주신 일을 기억하는 것이 다시 일어서는 시작이에요. 올해 하나님이 나에게 해 주신 일을 떠올려 볼까요?",["힘든 일 속에서 하나님도 함께 아파하신다는 것(9절)을 믿고 기도해 보세요.","내 행동 중 성령님을 근심하게 하는 것이 있는지 돌아보세요(에베소서 4:30).","올해 하나님이 베푸신 은혜를 떠올려 '감사 목록' 다섯 가지를 적어 보세요."],"하나님, 제 모든 환난에 함께하시고 저를 안아 주시는 주님의 사랑에 감사합니다.",[["에돔","이스라엘 옆에 있던 나라. 늘 이스라엘을 괴롭혔어요"],["환난","큰 어려움과 고통"],["성령을 근심하게 하다","우리의 죄로 성령님을 슬프게 해 드리는 것"]]],"2026-12-28":["주는 토기장이, 우리는 진흙","이사야가 하나님께 간절하게 외쳐요. '하나님, 하늘을 쫙 찢고 내려와 주세요! 산들이 흔들리게 해 주세요!' 우리 힘으로는 안 되니, 하나님이 직접 오셔서 일해 달라는 부르짖음이에요. 63장 16절에는 이런 고백도 있어요. '아브라함도 우리를 몰라주고 이스라엘도 우리를 인정 안 해도, 하나님, 당신은 우리 아버지세요.' 아무도 내 편이 없는 것 같을 때도 하나님은 내 아버지세요. 64장 4절은 '하나님을 기다리는 사람을 위해 이런 일을 해 주신 신은 아무도 본 적도 들은 적도 없다'고 해요. 바울도 이 말씀을 좋아해서 고린도전서에 인용했어요. 그런데 6절에서 이사야는 아주 솔직하게 고백해요. '우리가 했던 착한 일들도 하나님 앞에서는 더러운 옷 같아요. 우리는 말라서 떨어지는 나뭇잎처럼 죄에 이리저리 날려 다녀요.' 우리가 '나 착하잖아', '나 교회 열심히 다니잖아' 하는 것도 거룩하신 하나님 앞에서는 구원받을 자격이 되지 못한다는 뜻이에요. 그래서 우리는 내 실력으로 천국에 가는 게 아니라, 오직 하나님의 은혜로 구원받아요. 이게 우리 교회가 믿는 중요한 고백이에요. 그리고 8절, 정말 따뜻한 고백이 나와요. '그래도 하나님, 당신은 우리 아버지예요. 우리는 진흙이고 하나님은 토기장이세요. 우리는 다 하나님 손으로 만들어졌어요.' 찌그러진 그릇도 토기장이 손에서는 다시 멋지게 빚어질 수 있어요. 올해 망친 것 같은 일도, 하나님 손에 맡기면 새해에 다시 빚어 주세요.",["내가 하나님 앞에서 자랑하던 '착함'이 있는지 생각해 보고, 은혜로 구원받았음을 감사해 보세요.","8절을 외우고 하나님 아버지께 나를 다시 빚어 달라고 기도해 보세요.","에베소서 2:8~9를 찾아 읽고 오늘 본문과 연결해 보세요."],"아버지 하나님, 저는 진흙이고 주님은 토기장이십니다. 은혜로 저를 다시 빚어 주세요.",[["앙망하다","간절히 바라보며 기다리다"],["부정하다","죄로 더러워져 깨끗하지 못하다"],["토기장이","흙으로 그릇을 빚는 사람"]]],"2026-12-29":["종일 손을 펴고 기다리시는 하나님","1절은 하나님이 직접 하신 말씀이에요. '나를 찾지도 않던 사람들에게 내가 먼저 찾아갔다. 내 이름을 부르지도 않던 나라에게 내가 먼저 \"나 여기 있어! 나 여기 있어!\" 하고 말했다.' 신기하죠? 숨바꼭질할 때 술래가 먼저 '나 여기 있어!' 하고 나타나는 것 같아요. 우리가 하나님을 믿게 된 것도 사실은 내가 먼저 찾아서가 아니라, 하나님이 먼저 나를 찾아오셨기 때문이에요. 바울은 로마서 10장에서 이 말씀을 다른 나라 사람들까지 구원받는 이야기로 설명했어요. 2절도 마음이 뭉클해요. '나는 하루 종일 두 팔을 벌리고, 제멋대로 사는 백성을 불렀다.' 집 나간 아들을 기다리는 아빠처럼, 하나님은 하루 종일 팔을 벌리고 기다리세요. 그런데 그 백성은 돌아오기는커녕 이상한 제사를 드리고, 먹으면 안 되는 걸 먹으면서도 '나는 너보다 거룩하니까 가까이 오지 마!' 하고 잘난 척했어요. 하나님은 이런 태도를 '코에 들어간 연기 같다'고 하세요. 매운 연기처럼 정말 싫으시다는 뜻이에요. 교회 다닌다고 다른 친구를 깔보는 마음, 조심해야 해요. 8절에서 하나님은 '포도송이에 즙이 남아 있으면 버리지 말라'고 하세요. 하나님께 끝까지 붙어 있는 사람들을 남겨 두신다는 약속이에요. 13~14절은 하나님을 섬기는 사람은 기뻐서 노래하고, 하나님을 버린 사람은 슬퍼서 운다고 해요. 오늘, 팔 벌리고 기다리시는 하나님께 달려가 봐요.",["2절을 읽으며 두 팔 벌려 나를 기다리시는 하나님을 떠올려 보세요.","'나는 너보다 거룩해'라는 마음으로 다른 친구를 판단한 적은 없는지 돌아보세요.","하나님을 떠나 있는 가족이나 친구가 있다면 하나님이 기다리고 계시다는 것을 믿고 기도해 보세요."],"하나님, 종일 손을 펴고 기다리시는 주님께 돌아가며, 교만한 마음을 버리게 해 주세요.",[["패역하다","고집을 부리며 하나님을 거스르다"],["남은 자","모두가 하나님을 떠나도 끝까지 하나님께 붙어 있는 사람들"],["종","하나님을 주인으로 모시고 기쁘게 섬기는 사람"]]],"2026-12-30":["새 하늘과 새 땅","올해가 딱 이틀 남았어요. 오늘은 하나님이 약속하신 가장 큰 미래를 읽어요. '보라, 내가 새 하늘과 새 땅을 만든다. 옛날의 아픈 일들은 다시 생각나지도 않을 거야.' 하나님은 이 세상을 그냥 버리지 않고 완전히 새롭게 하실 거예요. 그곳은 어떤 곳일까요? 19절, 우는 소리와 슬퍼서 외치는 소리가 다시는 들리지 않아요. 20절, 아기가 일찍 죽는 일도 없어요. 21~22절, 집을 지은 사람이 그 집에서 살고, 나무를 심은 사람이 그 열매를 먹어요. 열심히 했는데 남이 빼앗아 가는 일이 없다는 거예요. 23절은 '수고가 헛되지 않다'고 해요. 시험공부를 열심히 했는데 망치거나, 열심히 준비한 대회에서 떨어지면 '다 헛수고야' 하는 마음이 들 때가 있죠? 하나님 나라에서는 그런 일이 없어요. 24절은 정말 놀라워요. '그들이 부르기도 전에 내가 대답하고, 말을 다 하기도 전에 내가 듣겠다.' 하나님과 완벽하게 가까워진 모습이에요. 25절은 '늑대와 어린 양이 같이 밥을 먹고, 사자가 소처럼 풀을 먹는다'고 해요. 서로 해치던 것들이 사이좋게 지내는, 싸움도 괴롭힘도 없는 세상이에요. 요한계시록 21장은 이 약속이 예수님이 다시 오실 때 완전히 이루어진다고 말해요. 그리스도인은 이 소망을 품고 오늘을 살아요. 지금 힘든 일도 영원하지 않아요. 끝에는 하나님이 준비하신 가장 좋은 세상이 기다리고 있어요.",["새 하늘과 새 땅에서 가장 기대되는 것이 무엇인지 적어 보세요.","요한계시록 21:1~5를 찾아 오늘 본문과 함께 읽어 보세요.","내년에 이 소망을 품고 하고 싶은 일(신앙 목표) 하나를 정해 보세요."],"하나님, 새 하늘과 새 땅의 소망을 품고 내년에도 주님과 함께 걸어가게 해 주세요.",[["창조하다","아무것도 없는 데서 새롭게 만들다"],["재림","예수님이 다시 이 땅에 오시는 것"],["헛되다","아무 열매나 보람이 없다"]]],"2026-12-31":["하나님이 돌보시는 사람","올해의 마지막 날, 이사야서도 마지막 장이에요. 1절에서 하나님이 말씀하세요. '하늘은 내 의자고, 땅은 내 발 받침대야. 너희가 나를 위해 무슨 집을 지어 줄 수 있겠니?' 하나님은 온 우주보다 크신 분이라서, 아무리 큰 건물도 하나님을 담을 수 없어요. 그렇다면 그렇게 크신 하나님이 진짜 눈여겨보시는 사람은 누구일까요? 2절에 답이 있어요. '내가 돌보는 사람은 마음이 낮고, 잘못을 뉘우치고, 내 말을 들을 때 떨리는 사람이야.' 화려한 행사나 멋진 무대보다, 하나님 말씀을 진지하게 듣는 한 사람을 하나님은 소중히 여기세요. 3~4절은 몸은 예배드리면서 마음은 딴 데 가 있는 사람들을 혼내세요. 예배 시간에 몰래 게임하거나 딴생각만 하는 건 아닌지 돌아보게 되죠. 5절은 말씀대로 살다가 놀림받는 사람들을 위로해요. '신앙생활 한다고 친구들이 놀려도, 결국 기뻐하게 되는 건 너희야.' 13절은 정말 따뜻해요. '엄마가 아이를 달래 주듯이, 내가 너희를 위로해 줄게.' 울고 있는 아이를 꼭 안아 주는 엄마처럼, 하나님은 우리의 한 해를 안아 주세요. 22절은 새 하늘과 새 땅이 하나님 앞에 영원히 있을 거라고 해요. 하지만 마지막 24절은 하나님을 끝까지 거부한 사람의 무서운 결말도 숨기지 않아요. 하나님은 사랑이 많으시지만 정의로운 분이시기도 해요. 오늘 밤, 올해 감사했던 일을 떠올리며 '말씀 앞에 떨리는 마음'으로 새해를 하나님께 맡겨 봐요.",["2절을 내년의 말씀으로 정하고 외워 보세요.","올 한 해 하나님께 받은 은혜를 가족과 함께 나눠 보세요.","내년 매일성경 묵상을 계속하겠다고 결심하고 함께할 친구에게 권해 보세요."],"하나님, 한 해 동안 말씀으로 함께해 주셔서 감사합니다. 새해에도 주님 말씀 앞에 겸손히 귀 기울이게 해 주세요.",[["보좌","왕이 앉는 의자. 하나님의 다스리심을 뜻해요"],["심령","사람의 깊은 마음과 영혼"],["송구영신","옛해를 보내고 새해를 맞이함"]]]}};
+const MS={chat:'',done:[],view:'m',sel:null,ym:null,ws:null};
+const WD=['주일','월','화','수','목','금','토'];
+function kToday(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
+function msbP(d){return MSB.plan.find(x=>x[0]===d)||null;}
+function msbShort(p){return BIBLE_BOOKS[p[2]-1].abbr+' '+p[3]+':'+p[4]+'-'+(p[5]!==p[3]?p[5]+':':'')+p[6];}
+function fullRef(p){return BIBLE_BOOKS[p[2]-1].name+' '+p[3]+':'+p[4]+'-'+(p[5]!==p[3]?p[5]+':':'')+p[6];}
+function dObj(s){const a=s.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]));}
+function dStr(o){return o.toISOString().slice(0,10);}
+function addD(s,n){const o=dObj(s);o.setUTCDate(o.getUTCDate()+n);return dStr(o);}
+function md(s){const o=dObj(s);return (o.getUTCMonth()+1)+'/'+o.getUTCDate()+'('+WD[o.getUTCDay()]+')';}
+function weekStart(d){return addD(d,-dObj(d).getUTCDay());}
+function msbLoad(){return call('api_msb',token).then(r=>{if(r&&r.ok){MS.chat=r.chat||'';MS.done=r.done||[];}}).catch(()=>{});}
+function openMsb(){
+  const t=kToday();
+  if(!MS.sel)MS.sel=msbP(t)?t:(t<MSB.plan[0][0]?MSB.plan[0][0]:MSB.plan[MSB.plan.length-1][0]);
+  if(!MS.ym)MS.ym=MS.sel.slice(0,7);if(!MS.ws)MS.ws=weekStart(MS.sel);
+  $('msb').classList.remove('hidden');document.body.style.overflow='hidden';renderMsb();msbLoad().then(renderMsb);
+}
+function closeMsb(){$('msb').classList.add('hidden');document.body.style.overflow='';}
+function openChat(){
+  const u=MS.chat||'https://open.kakao.com/o/g6c7ghWi';
+  try{if(typeof ChungmanApp!=='undefined'&&typeof ChungmanApp.openUrl==='function'){ChungmanApp.openUrl(u);return;}}catch(e){}
+  const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+function msbMemo(body){try{ if(!document.getElementById('hmFont')){const l=document.createElement('link');l.id='hmFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Hi+Melody&display=swap';document.head.appendChild(l);  const st=document.createElement('style');st.textContent='.msbm{margin:22px 0 8px;background:#FFF8D9;border:1.5px solid #E8C96B;border-radius:16px;padding:12px 14px;position:relative}.dark .msbm{background:#2a2614;border-color:#7a6626}.msbm .h{display:flex;align-items:center;gap:7px;font:700 13.5px system-ui,sans-serif;color:#8A6A14}.dark .msbm .h{color:#e8c96b}.msbm .h small{margin-left:auto;font-weight:500;font-size:11.5px;color:#a08840}.msbm textarea{display:block;width:100%;min-height:136px;margin-top:6px;border:0;outline:none;resize:vertical;background:transparent repeating-linear-gradient(transparent 0 33px,rgba(200,170,90,.45) 33px 34px);font-family:\'Hi Melody\',cursive;font-size:23px;line-height:34px;color:#2B3B63;padding:0 44px 0 2px}.dark .msbm textarea{color:#e9e4d8}.msbm textarea::placeholder{color:#b9a46a}.msbm .mic{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;background:#13294B;color:#fff;font-size:16px}.msbm .mic.on{background:#e11d48}';document.head.appendChild(st);} const k='cm_msb_memo_'+R.mode.d,w=document.createElement('div');w.className='msbm'; w.innerHTML='<div class="h"><i class="fa-solid fa-book-open"></i><i class="fa-solid fa-pencil"></i> 나의 묵상 메모<small>이 기기에만 저장됩니다</small></div><textarea placeholder="오늘 말씀에서 받은 은혜를 짧게 적어 보세요"></textarea><button type="button" class="mic" title="말로 입력"><i class="fa-solid fa-microphone"></i></button>'; body.appendChild(w);const ta=w.querySelector('textarea'),sm=w.querySelector('small');try{ta.value=localStorage.getItem(k)||'';}catch(e){} let t=null;ta.addEventListener('input',()=>{clearTimeout(t);sm.textContent='저장 중…';t=setTimeout(()=>{try{localStorage.setItem(k,ta.value)}catch(e){}sm.textContent='저장됨 ✓ (이 기기)'},500);}); const mic=w.querySelector('.mic'),SR=window.SpeechRecognition||window.webkitSpeechRecognition; mic.onclick=()=>{if(!SR){ta.focus();toast('휴대폰 자판의 마이크 버튼을 누르면 말로 입력할 수 있습니다');return;}  const r=new SR();r.lang='ko-KR';r.interimResults=false;mic.classList.add('on');  r.onresult=e=>{const s=e.results[0][0].transcript;ta.value=(ta.value?ta.value.replace(/\s*$/,' '):'')+s;ta.dispatchEvent(new Event('input'));};  r.onend=()=>mic.classList.remove('on');r.onerror=()=>{mic.classList.remove('on');ta.focus();toast('여기서는 음성 입력을 쓸 수 없습니다. 자판의 마이크를 이용해 주세요');};  try{r.start()}catch(e){mic.classList.remove('on');ta.focus();}};}catch(e){}}
+function guideHtml(g){if(!g)return '';const x=g[3];
+  if(!x)return '<p class="font-bold text-slate-800 dark:text-white">'+esc(g[0])+'</p>'+(g[2]?'<p class="mt-2 mb-2 text-[14.5px] leading-relaxed text-slate-600 dark:text-slate-300">'+esc(g[2])+'</p>':'')+g[1].map(q=>'<p class="mt-1.5 text-slate-600 dark:text-slate-300">• '+esc(q)+'</p>').join('');
+  const lab=(i,t,c)=>'<div class="text-[12.5px] font-bold mb-1" style="color:'+c+'"><i class="fa-solid '+i+' mr-1.5"></i>'+t+'</div>';
+  const card=(i,t,c,q,a)=>'<div class="mt-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-left">'+lab(i,t,c)
+    +(q||[]).map(s=>'<p class="mt-1.5 text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200 flex gap-1.5"><span class="shrink-0 font-extrabold" style="color:'+c+'">Q</span><span>'+esc(s)+'</span></p>').join('')
+    +(a||[]).map(s=>'<p class="mt-1.5 text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200 flex gap-1.5"><i class="fa-solid fa-circle-check shrink-0 mt-[5px] text-emerald-500"></i><span>'+esc(s)+'</span></p>').join('')+'</div>';
+  return '<p class="font-bold text-slate-800 dark:text-white">'+esc(g[0])+'</p>'
+   +(g[2]?'<div class="mt-3">'+lab('fa-book-open','말씀 풀이','#b45309')+'<p class="text-[14.5px] leading-[1.8] text-slate-600 dark:text-slate-300">'+esc(g[2])+'</p></div>':'')
+   +'<div class="mt-3">'+lab('fa-feather','함께 묵상해요','#b45309')+g[1].map(q=>'<p class="mt-1 text-[14.5px] text-slate-600 dark:text-slate-300">• '+esc(q)+'</p>').join('')+'</div>'
+   +card('fa-house-chimney','장년 · 가정과 일터','#13294B',x.aq,x.aa)
+   +card('fa-briefcase','청년 · 직장인','#0f766e',x.yq,x.ya);}
+/* 장년·청소년 전환 박스 (2026-12-18): 기본 장년, 청소년을 누르면 불이 들어온 뒤 청소년 창이 열림 */
+function ageSw(d){const has=!!(MSB.youth&&MSB.youth[d]);return '<div class="agesw"><button type="button" class="on" data-agea="1">장년</button><button type="button" class="y" data-agey="'+d+'"'+(has?'':' disabled title="이 날은 청소년 해설이 없습니다"')+'><i class="fa-solid fa-user-graduate mr-1"></i>청소년</button></div>';}
+function ageReset(){document.querySelectorAll('.agesw').forEach(s=>{const b=s.querySelectorAll('button');b[0].classList.add('on');b[1].classList.remove('lit');});}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-agey]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();
+  const s=b.parentNode;s.querySelector('[data-agea]').classList.remove('on');b.classList.remove('lit');void b.offsetWidth;b.classList.add('lit');setTimeout(()=>openYth(b.dataset.agey),380);},true);
+function renderMsb(){
+  const t=kToday(),d=MS.sel,p=msbP(d),g=MSB.guide[d]||null,dn=MS.done.indexOf(d)>=0;
+  let h;
+  if(p){
+    h='<div class="rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 shadow-sm">'
+     +'<div class="flex items-center gap-2 text-sm"><span class="px-2.5 py-1 rounded-full font-bold '+(d===t?'navy text-white':'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300')+'">'+(d===t?'오늘 본문':'선택한 날')+'</span><span class="text-slate-500 dark:text-slate-400">'+md(d)+'</span>'
+     +(dn?'<span class="ml-auto text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>읽음</span>':'')+'</div>'
+     +'<h2 class="text-2xl font-bold mt-3 text-slate-900 dark:text-white">'+esc(fullRef(p))+'</h2>'
+     +(g?'<div class="mt-3 text-[15px] leading-relaxed bg-amber-50 dark:bg-slate-900 rounded-2xl p-4"><div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-feather mr-1"></i>묵상 가이드</span>'+ageSw(d)+'</div>'+guideHtml(g)+'</div>':'')
+     +'<div class="flex gap-2 mt-5"><button id="msbGo" class="flex-1 py-3 rounded-2xl navy text-white font-bold"><i class="fa-solid fa-book-open mr-1.5"></i>본문 읽기·듣기</button>'
+     +'<button id="msbChat" class="flex-1 py-3 rounded-2xl font-bold '+(dn?'bg-[#FEE500] text-[#191919]':'bg-slate-100 dark:bg-slate-700 text-slate-400')+'"><i class="fa-solid fa-comment mr-1.5"></i>묵상나눔</button></div>'
+     +(dn?'':'<p class="text-xs text-slate-400 mt-2 text-right">본문을 끝까지 읽거나 들으면 묵상나눔이 열립니다</p>')+'</div>';
+  }else h='<div class="rounded-3xl bg-white dark:bg-slate-800 p-6 text-center text-slate-500">이 날의 본문이 아직 등록되지 않았습니다.</div>';
+  $('msbToday').innerHTML=h;
+  if(p){$('msbGo').onclick=()=>msbRead(d);$('msbChat').onclick=()=>{if(MS.done.indexOf(d)>=0)openChat();else toast('본문을 끝까지 읽거나 들으면 묵상나눔이 열립니다.');};}
+  [['m','msbVM'],['w','msbVW']].forEach(x=>{$(x[1]).className='px-4 py-1.5 rounded-lg text-sm font-bold '+(MS.view===x[0]?'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow':'text-slate-500 dark:text-slate-400');});
+  if(MS.view==='m')renderMonth();else renderWeek();
+}
+function dayCls(d,p,dn,t){return (d===MS.sel?'border-amber-400 ring-2 ring-amber-300':'border-slate-200 dark:border-slate-700')+' '+(dn?'bg-emerald-50 dark:bg-emerald-900/30':'bg-white dark:bg-slate-800')+(p?'':' opacity-40');}
+function renderMonth(){
+  const a=MS.ym.split('-').map(Number),y=a[0],m=a[1],t=kToday();
+  $('msbLabel').textContent=y+'년 '+m+'월';
+  const w0=new Date(Date.UTC(y,m-1,1)).getUTCDay(),days=new Date(Date.UTC(y,m,0)).getUTCDate();
+  let h='<div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500 mb-1">'+WD.map((w,i)=>'<div class="'+(i===0?'text-rose-500':'')+'">'+w+'</div>').join('')+'</div><div class="grid grid-cols-7 gap-1">';
+  for(let i=0;i<w0;i++)h+='<div></div>';
+  for(let dd=1;dd<=days;dd++){
+    const d=MS.ym+'-'+String(dd).padStart(2,'0'),p=msbP(d),dn=MS.done.indexOf(d)>=0;
+    h+='<button data-d="'+d+'" class="msbDay min-h-[66px] rounded-xl p-1 text-left border '+dayCls(d,p,dn,t)+'">'
+      +'<div class="text-xs font-bold"><span class="'+(d===t?'navy text-white rounded-md px-1':'text-slate-700 dark:text-slate-200')+'">'+dd+'</span>'+(dn?' <i class="fa-solid fa-check text-emerald-500"></i>':'')+'</div>'
+      +(p?'<div class="text-[10px] leading-tight mt-1 text-slate-500 dark:text-slate-400 break-keep">'+esc(msbShort(p))+'</div>':'')+'</button>';
+  }
+  h+='</div>';
+  const n=MSB.plan.filter(x=>x[0].slice(0,7)===MS.ym).length,k=MS.done.filter(x=>x.slice(0,7)===MS.ym).length;
+  h+='<p class="text-sm text-slate-500 dark:text-slate-400 mt-3 text-center">이번 달 <b class="text-slate-800 dark:text-white">'+k+'</b> / '+n+'일 읽음</p>';
+  $('msbList').innerHTML=h;bindDays();
+}
+function renderWeek(){
+  const ws=MS.ws,we=addD(ws,6),t=kToday();
+  $('msbLabel').textContent=md(ws).replace(/\(.*\)/,'')+' ~ '+md(we).replace(/\(.*\)/,'');
+  let h='<div class="space-y-2">',k=0,n=0;
+  for(let i=0;i<7;i++){
+    const d=addD(ws,i),p=msbP(d),g=MSB.guide[d],dn=MS.done.indexOf(d)>=0;if(p)n++;if(dn)k++;
+    h+='<button data-d="'+d+'" class="msbDay w-full text-left rounded-2xl p-3.5 border flex items-center gap-3 '+dayCls(d,p,dn,t)+'">'
+      +'<div class="w-12 shrink-0 text-center"><div class="text-xs '+(i===0?'text-rose-500':'text-slate-500')+'">'+WD[i]+'</div><div class="text-lg font-bold '+(d===t?'text-sky-600':'text-slate-800 dark:text-white')+'">'+Number(d.slice(8))+'</div></div>'
+      +'<div class="flex-1 min-w-0"><div class="font-bold text-slate-800 dark:text-white">'+(p?esc(fullRef(p)):'본문 없음')+'</div>'+(g?'<div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">'+esc(g[0])+'</div>':'')+'</div>'
+      +(dn?'<i class="fa-solid fa-circle-check text-emerald-500 text-xl"></i>':'<i class="fa-regular fa-circle text-slate-300 text-xl"></i>')+'</button>';
+  }
+  h+='</div><p class="text-sm text-slate-500 dark:text-slate-400 mt-3 text-center">이번 주 <b class="text-slate-800 dark:text-white">'+k+'</b> / '+n+'일 읽음</p>';
+  $('msbList').innerHTML=h;bindDays();
+}
+function bindDays(){document.querySelectorAll('.msbDay').forEach(b=>b.onclick=()=>{MS.sel=b.dataset.d;renderMsb();$('msbScroll').scrollTo({top:0,behavior:'smooth'});});}
+function msbRead(d){
+  const p=msbP(d);if(!p)return;const seg=[];
+  for(let c=p[3];c<=p[5];c++)seg.push({c:c,a:c===p[3]?p[4]:1,z:c===p[5]?p[6]:999});
+  stopTTS();R.mode={d:d,p:p,seg:seg,si:0,heard:false};R.b=p[2];R.c=seg[0].c;
+  $('rdFin').classList.add('hidden');$('reader').classList.remove('hidden');document.body.style.overflow='hidden';$('rdPicker').classList.add('hidden');renderReader();
+}
+function segDone(manual){
+  const M=R.mode;if(!M)return;if(!manual)M.heard=true;
+  if(M.si<M.seg.length-1){const pl=R.playing&&!manual;stopTTS();M.si++;R.c=M.seg[M.si].c;R.playing=pl;renderReader();return;}
+  stopTTS();R.i=-1;highlight();playBtn();msbFinish();
+}
+function msbFinish(){
+  const M=R.mode,d=M.d;if(MS.done.indexOf(d)<0)MS.done.push(d);
+  call('api_msbDone',token,d,M.heard?'listen':'read').then(r=>{if(r&&r.ok&&r.done){MS.done=r.done;if(!$('msb').classList.contains('hidden'))renderMsb();}}).catch(()=>toast('기록을 저장하지 못했습니다. 연결을 확인해 주세요.'));
+  $('rdFinRef').textContent=md(d)+' · '+fullRef(M.p);
+  $('rdFinQ').innerHTML='<div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-feather mr-1"></i>묵상 가이드</span>'+ageSw(d)+'</div>'+guideHtml(MSB.guide[d]);$('rdFinQ').classList.toggle('hidden',!MSB.guide[d]);
+  $('rdFinY').dataset.yth=d;$('rdFinY').classList.add('hidden');
+  $('rdFin').classList.remove('hidden');
+}
+$('msbBtn').onclick=openMsb;
+/* 청소년 해설·적용 팝업 (2026-12-04) */
+function openYth(d){
+  const y=MSB.youth&&MSB.youth[d],p=msbP(d);if(!y)return;
+  $('ythRef').textContent=md(d)+(p?' · '+fullRef(p):'');
+  $('ythTitle').textContent=y[0];$('ythExp').textContent=y[1];
+  $('ythApp').innerHTML=y[2].map((a,i)=>'<li class="flex gap-2.5"><span class="shrink-0 w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-bold inline-block text-center" style="line-height:24px">'+(i+1)+'</span><span>'+esc(a)+'</span></li>').join('');
+  $('ythPr').textContent=y[3]||'';$('ythPr').parentNode.classList.toggle('hidden',!y[3]);
+  const w=y[4]||[];$('ythWords').innerHTML=w.map(a=>'<p><span class="inline-block px-2 py-0.5 mr-1.5 rounded-lg bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-600 font-bold text-sky-700 dark:text-sky-300">'+esc(a[0])+'</span>'+esc(a[1])+'</p>').join('');$('ythWsec').classList.toggle('hidden',!w.length);
+  $('yth').classList.remove('hidden');$('yth').querySelector('.overflow-y-auto').scrollTop=0;
+}
+function closeYth(){$('yth').classList.add('hidden');ageReset();}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-yth]');if(b){e.preventDefault();e.stopPropagation();openYth(b.dataset.yth);}});
+$('ythClose').onclick=closeYth;
+$('yth').addEventListener('click',e=>{if(e.target.id==='yth')closeYth();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('yth').classList.contains('hidden')){e.stopImmediatePropagation();closeYth();}},true);
+$('msbClose').onclick=closeMsb;
+$('msbVM').onclick=()=>{MS.view='m';MS.ym=MS.sel.slice(0,7);renderMsb();};
+$('msbVW').onclick=()=>{MS.view='w';MS.ws=weekStart(MS.sel);renderMsb();};
+$('msbPrev').onclick=()=>{if(MS.view==='m'){const a=MS.ym.split('-').map(Number);MS.ym=dStr(new Date(Date.UTC(a[0],a[1]-2,1))).slice(0,7);}else MS.ws=addD(MS.ws,-7);renderMsb();};
+$('msbNext').onclick=()=>{if(MS.view==='m'){const a=MS.ym.split('-').map(Number);MS.ym=dStr(new Date(Date.UTC(a[0],a[1],1))).slice(0,7);}else MS.ws=addD(MS.ws,7);renderMsb();};
+$('msbToday2').onclick=()=>{const t=kToday();MS.sel=msbP(t)?t:MS.sel;MS.ym=MS.sel.slice(0,7);MS.ws=weekStart(MS.sel);renderMsb();};
+$('rdFinChat').onclick=openChat;
+$('rdFinClose').onclick=()=>{$('rdFin').classList.add('hidden');closeReader();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('reader').classList.contains('hidden')&&!$('msb').classList.contains('hidden'))closeMsb();});
+
+/* 홈페이지 '충만한 걸음' 바로가기 (2026-11-26): ?go=msb 오늘 본문 열기, &hint=1 테두리 깜빡임·손가락 안내 */
+const GO=(function(){var q=new URLSearchParams(location.search);return {go:q.get('go')||'',hint:q.get('hint')||''};})();
+(function(){if(!GO||GO.go!=='msb')return;const css=document.createElement('style');css.textContent='@keyframes cmHb{0%,100%{box-shadow:0 0 0 0 rgba(242,184,75,0)}50%{box-shadow:0 0 0 4px #F2B84B,0 0 16px 4px rgba(242,184,75,.6)}}.cmHb{animation:cmHb 1.1s ease-in-out infinite}.cmHand{position:absolute;font-size:34px;line-height:1;pointer-events:none;z-index:5;animation:cmHand 1s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}@keyframes cmHand{0%,100%{transform:translate(0,0)}50%{transform:translate(-4px,-10px)}}';document.head.appendChild(css);
+ let opened=false;
+ function hand(btn){document.querySelectorAll('.cmHand').forEach(x=>x.remove());if(!btn)return;const p=btn.parentElement;if(getComputedStyle(p).position==='static')p.style.position='relative';const h=document.createElement('span');h.className='cmHand';h.textContent='👆';h.style.left=(btn.offsetLeft+btn.offsetWidth/2-14)+'px';h.style.top=(btn.offsetTop+btn.offsetHeight-8)+'px';p.appendChild(h);}
+ function mark(){if(!GO.hint)return;const t=$('msbToday');if(!t)return;const card=t.firstElementChild;if(card)card.classList.add('cmHb');const dn=MS.done.indexOf(MS.sel)>=0;hand(dn?$('msbChat'):$('msbGo'));}
+ const r0=renderMsb;renderMsb=function(){const v=r0.apply(this,arguments);try{mark()}catch(e){}return v;};
+ const s0=showApp;showApp=function(){const v=s0.apply(this,arguments);if(!opened){opened=true;setTimeout(()=>{try{MS.sel=null;openMsb()}catch(e){}},300);}return v;};
+})();
+boot();
+</script>
+<script>try{fetch('https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',{method:'POST',body:JSON.stringify({fn:'api_hit',args:['','bible','web','','']}),credentials:'omit'});}catch(e){}</script>
+</body>
+</html>

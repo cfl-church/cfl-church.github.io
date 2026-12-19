@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>충만한교회 CCM 플레이리스트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/nosleep.js@0.12.0/dist/NoSleep.min.js"></script>
+<style>
+/* 충만한교회 CCM — 네이비 밤하늘 + 금빛, 왼쪽 플레이어 · 오른쪽 목록 (휴대폰은 위아래) */
+:root{--bg:#0a1730;--bg2:#13294B;--panel:rgba(19,41,75,.72);--line:rgba(217,181,109,.18);--gold:#d9b56d;--gold2:#f0d79a;--ink:#f6f1e6;--mut:#a9b4c8;--dim:#7d8aa3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 600px at 85% -10%,rgba(217,181,109,.16),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(72,110,180,.25),transparent 60%),linear-gradient(160deg,#13294B 0%,#0a1730 55%,#071021 100%);background-attachment:fixed;color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 28px)}
+
+/* 머리 */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top img{width:40px;height:40px;flex:none}
+.top .nm{flex:1}
+.top b{display:block;font-family:"Noto Serif KR",serif;font-size:19px;letter-spacing:.3px;line-height:1.15}
+.top small{display:block;color:var(--gold);font-size:12px;letter-spacing:.4px;margin-top:2px}
+.x{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:8px 14px;color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap}
+.x:hover{background:rgba(255,255,255,.1)}
+.x svg{width:14px;height:14px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);backdrop-filter:blur(8px)}
+
+/* 플레이어 */
+.stage{position:relative;aspect-ratio:16/9;background:#050a14}
+.stage #yt,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,rgba(10,23,48,.55),rgba(10,23,48,.88));text-align:center;padding:18px}
+.gate[hidden]{display:none}
+.gate .big{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;font-weight:900;font-size:19px;padding:15px 30px;box-shadow:0 10px 30px rgba(217,181,109,.35)}
+.gate .big svg{width:20px;height:20px}
+.gate p{margin:0;color:var(--mut);font-size:13px}
+.now{padding:18px 20px 6px;display:flex;gap:14px;align-items:center}
+.disc{width:54px;height:54px;flex:none;border-radius:50%;background:radial-gradient(circle,#d9b56d 0 13%,#1a1408 14% 17%,#111 18% 100%);position:relative;box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
+.disc::before{content:"";position:absolute;inset:4px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.06) 0 1px,transparent 1px 4px)}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.22),transparent 45%)}
+.disc.spin{animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.now .tx{flex:1}
+.eyebrow{font-size:11.5px;color:var(--gold);font-weight:700;letter-spacing:.6px}
+.now h2{margin:2px 0 0;font-size:20px;line-height:1.3;font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.now .ar{color:var(--mut);font-size:13.5px;margin-top:2px}
+
+.prog{padding:8px 20px 0}
+.bar{position:relative;height:22px;display:flex;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--gold) var(--p,0%),rgba(255,255,255,.16) var(--p,0%));outline:none;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold2);box-shadow:0 0 0 4px rgba(217,181,109,.22);border:0}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--gold2);border:0}
+.times{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:2px}
+.times b{color:var(--ink);font-weight:500}
+
+.ctl{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px 6px}
+.ib{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);display:inline-flex;align-items:center;justify-content:center;position:relative}
+.ib:hover{background:rgba(255,255,255,.11)}
+.ib svg{width:20px;height:20px}
+.ib.play{width:64px;height:64px;border:0;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;box-shadow:0 8px 24px rgba(217,181,109,.3)}
+.ib.play svg{width:26px;height:26px}
+.ib.on{color:var(--gold);border-color:rgba(217,181,109,.55);background:rgba(217,181,109,.12)}
+.ib .one{position:absolute;right:9px;bottom:8px;font-size:9px;font-weight:900;color:var(--gold)}
+.mode{text-align:center;font-size:12px;color:var(--gold);min-height:18px}
+.vol{display:flex;align-items:center;gap:10px;padding:6px 22px 16px}
+.vol .ib{width:38px;height:38px;flex:none}
+.vol .ib svg{width:17px;height:17px}
+.vol input{flex:1;max-width:260px}
+.vol span{font-size:12px;color:var(--dim);width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.note{padding:11px 20px;border-top:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--mut);font-size:12.5px;line-height:1.6}
+
+/* 목록 */
+.list{display:flex;flex-direction:column;max-height:calc(100vh - 110px)}
+@media(max-width:860px){.list{max-height:none}}
+.tabs{display:flex;gap:6px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.tab{flex:1;border:1px solid transparent;background:transparent;border-radius:12px;padding:10px 8px;color:var(--mut);font-weight:700;font-size:14.5px;white-space:nowrap}
+.tab .n{font-weight:500;font-size:12px;margin-left:4px;color:var(--dim)}
+.tab[aria-selected=true]{background:rgba(217,181,109,.13);border-color:rgba(217,181,109,.4);color:var(--gold2)}
+.tool{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 4px}
+.pill{border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:8px 14px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.pill.g{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;border:0;font-weight:700}
+.pill svg{width:14px;height:14px}
+.hint{padding:6px 16px 0;color:var(--dim);font-size:12.5px}
+.tracks{overflow:auto;padding:6px 8px 12px;flex:1}
+.tr{display:flex;align-items:center;gap:11px;padding:8px;border-radius:14px;border:1px solid transparent;cursor:pointer}
+.tr:hover{background:rgba(255,255,255,.05)}
+.tr.cur{background:rgba(217,181,109,.1);border-color:rgba(217,181,109,.35)}
+.tr .no{width:22px;text-align:center;color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+.tr.cur .no{color:var(--gold)}
+.th{width:64px;height:40px;border-radius:8px;flex:none;background:#0d1b33 center/cover no-repeat;position:relative;overflow:hidden}
+.tr.cur .th::after{content:"";position:absolute;inset:0;background:rgba(10,23,48,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f0d79a'%3E%3Crect x='4' y='9' width='3' height='9' rx='1'/%3E%3Crect x='10.5' y='5' width='3' height='13' rx='1'/%3E%3Crect x='17' y='11' width='3' height='7' rx='1'/%3E%3C/svg%3E") center/22px no-repeat}
+.tr .tt{flex:1}
+.tr .t1{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
+.tr .t1 .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 2026-12-14 광고 표시 · 무광고 곡 먼저 */
+.adb,.okb{flex:none;display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:700;line-height:17px;letter-spacing:.2px;white-space:nowrap}
+.adb{color:#1a1408;background:var(--gold)}
+.okb{color:var(--gold2);border:1px solid var(--line);line-height:15px}
+.sec{display:flex;align-items:center;gap:8px;padding:12px 8px 4px;font-size:12.5px;font-weight:700;color:var(--gold2)}
+.sec small{font-weight:400;color:var(--dim);font-size:11.5px}
+.sec:after{content:'';flex:1;height:1px;background:var(--line)}
+.nx{display:flex;align-items:center;gap:0;padding:0 20px 4px 88px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.nx .adb,.nx .okb{margin:0 6px}
+.nx b{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar2 button.adon{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+/* 2026-12-14 교회 음원(MP3) · 자체 썸네일 */
+.art{position:absolute;inset:0;z-index:1;background:#0a1730}
+.art[hidden]{display:none}
+.art svg{width:100%;height:100%;display:block}
+.art{overflow:hidden}
+.art .abg{position:absolute;inset:-12%;filter:blur(26px) brightness(.72);overflow:hidden}
+.art .abg svg{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:1;transform:translateY(-50%)}
+.art .afg{position:absolute;left:50%;top:50%;height:88%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.th.art-th{width:48px;height:48px;margin:0 8px;border-radius:10px}
+.th.art-th svg{width:100%;height:100%;display:block}
+.dlg select{font:inherit;font-size:14px;color:var(--ink);background:#0e1f3a;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+#mem h3{color:var(--gold2)}
+.tr .t2{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tr .du{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+.tr.bad{opacity:.45}
+.sb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--mut)}
+.sb svg{width:15px;height:15px}
+.sb.in{color:#1a1408;background:var(--gold);border-color:var(--gold)}
+.sb:hover{border-color:rgba(217,181,109,.6)}
+.empty{text-align:center;color:var(--mut);padding:30px 18px;font-size:14px;line-height:1.8}
+.empty b{color:var(--gold2)}
+.foot{margin-top:16px;color:var(--dim);font-size:11.5px;line-height:1.7;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:0;font-size:11.5px}
+
+/* 관리 창 */
+.dlg{position:fixed;inset:0;background:rgba(3,8,18,.7);display:flex;align-items:flex-start;justify-content:center;padding:30px 14px;overflow:auto;z-index:20}
+.dlg[hidden]{display:none}
+.box{width:min(640px,100%);background:#10233f;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.box h3{margin:0 0 4px;font-size:18px}
+.box p{margin:0 0 12px;color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;margin:8px 0}
+.row input[type=text],.row input[type=password]{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.msg{font-size:13.5px;margin:8px 0;padding:10px 12px;border-radius:12px;line-height:1.6}
+.msg.ok{background:rgba(90,170,120,.15);border:1px solid rgba(90,170,120,.4)}
+.msg.no{background:rgba(220,90,90,.15);border:1px solid rgba(220,90,90,.45)}
+.msg[hidden]{display:none}
+.al{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.ar2{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+.ar2 .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar2.off .t{opacity:.45;text-decoration:line-through}
+.ar2 button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 8px;font-size:12px;color:var(--mut)}
+.ar2 button.del.sure{background:#b94a4a;color:#fff;border-color:#b94a4a}
+.bx{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+/* 1분 뒤 어둡게 */
+.dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
+.dim.on{opacity:.7;pointer-events:auto}
+.dim span{color:#fff;font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNCAyMjggMjM2Ij4KPGRlZnM+CiA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMkM0QTgwIi8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiMxMzI5NEIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwQTE4MzAiLz48L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJyaW0iIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1RDdEQjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNzEyMkEiLz48L2xpbmVhckdyYWRpZW50PgogPHJhZGlhbEdyYWRpZW50IGlkPSJnbG9zcyIgY3g9Ii4zNSIgY3k9Ii4xMiIgcj0iLjc1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjM4Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIuMDYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+CiA8bGluZWFyR3JhZGllbnQgaWQ9ImdvbGQiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkYwQTgiLz48c3RvcCBvZmZzZXQ9Ii40NSIgc3RvcC1jb2xvcj0iI0ZGRDIzRiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0M5OEYwMCIvPjwvbGluZWFyR3JhZGllbnQ+CiA8bGluZWFyR3JhZGllbnQgaWQ9ImJvd2wiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiLz48c3RvcCBvZmZzZXQ9Ii43IiBzdG9wLWNvbG9yPSIjRTlFRUY3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQjlDNEQ4Ii8+PC9saW5lYXJHcmFkaWVudD4KIDxmaWx0ZXIgaWQ9InNoIiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNTAlIj48ZmVEcm9wU2hhZG93IGR4PSIwIiBkeT0iMyIgc3RkRGV2aWF0aW9uPSIyLjYiIGZsb29kLWNvbG9yPSIjMDAwIiBmbG9vZC1vcGFjaXR5PSIuNDUiLz48L2ZpbHRlcj4KIDxmaWx0ZXIgaWQ9ImJveCIgeD0iLTEwJSIgeT0iLTEwJSIgd2lkdGg9IjEyMCUiIGhlaWdodD0iMTI1JSI+PGZlRHJvcFNoYWRvdyBkeD0iMCIgZHk9IjYiIHN0ZERldmlhdGlvbj0iNSIgZmxvb2QtY29sb3I9IiMwMDAiIGZsb29kLW9wYWNpdHk9Ii4zNSIvPjwvZmlsdGVyPgo8L2RlZnM+CjxnIGZpbHRlcj0idXJsKCNib3gpIj4KIDxyZWN0IHg9IjE0IiB5PSIxOCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSIyMTIiIHJ4PSI1OCIgZmlsbD0iIzA2MEUyMiIvPgogPHJlY3QgeD0iMTQiIHk9IjEwIiB3aWR0aD0iMjEyIiBoZWlnaHQ9IjIxMiIgcng9IjU4IiBmaWxsPSJ1cmwoI3JpbSkiLz4KIDxyZWN0IHg9IjE4IiB5PSIxNCIgd2lkdGg9IjIwNCIgaGVpZ2h0PSIyMDQiIHJ4PSI1NCIgZmlsbD0idXJsKCNiZykiLz4KPC9nPgo8cmVjdCB4PSIxOCIgeT0iMTQiIHdpZHRoPSIyMDQiIGhlaWdodD0iMjA0IiByeD0iNTQiIGZpbGw9InVybCgjZ2xvc3MpIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsLTIpIiBmaWx0ZXI9InVybCgjc2gpIj4KIDxwYXRoIGQ9Ik0xMjAgNDIgVjExMiBNOTggNjQgSDE0MiIgc3Ryb2tlPSJ1cmwoI2dvbGQpIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KIDxwYXRoIGQ9Ik01NiAxMjYgSDE4NCBBNjQgNTggMCAwIDEgNTYgMTI2IFoiIGZpbGw9InVybCgjYm93bCkiLz4KIDxwYXRoIGQ9Ik01MCAxMjIgQzc0IDEwNCA5NiAxNDAgMTIwIDEyMiBDMTQ0IDEwNCAxNjYgMTQwIDE5MCAxMjIgVjEzNCBDMTY2IDE1MiAxNDQgMTE2IDEyMCAxMzQgQzk2IDE1MiA3NCAxMTYgNTAgMTM0IFoiIGZpbGw9InVybCgjZ29sZCkiLz4KIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjE0OCIgcj0iNyIgZmlsbD0idXJsKCNnb2xkKSIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iMTUyIiByPSI1IiBmaWxsPSJ1cmwoI2dvbGQpIi8+PGNpcmNsZSBjeD0iMjA2IiBjeT0iMTcyIiByPSI0IiBmaWxsPSJ1cmwoI2dvbGQpIi8+CiA8cmVjdCB4PSI5OCIgeT0iMTkyIiB3aWR0aD0iNDQiIGhlaWdodD0iOSIgcng9IjQuNSIgZmlsbD0idXJsKCNib3dsKSIvPgo8L2c+CjxwYXRoIGQ9Ik02NiAxMjggSDExOCBBNjAgNTAgMCAwIDEgNzAgMTUyIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="">
+    <div class="nm"><b>충만한교회 CCM</b><small>찬양으로 마음을 여는 시간</small></div>
+    <a class="x" id="close" href="https://claude.ai/artifact/Kkpp9KPLjc2i1EPkJid59J" target="_top" aria-label="닫고 홈페이지로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>닫기</a>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="플레이어">
+      <div class="stage"><div id="yt"></div><div class="art" id="art" hidden></div>
+        <div class="gate" id="gate"><button class="big" id="startBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>전체 듣기</button><p>준비된 찬양이 순서대로 이어서 재생됩니다</p></div>
+      </div>
+      <div class="now">
+        <div class="disc" id="disc" aria-hidden="true"></div>
+        <div class="tx"><div class="eyebrow" id="eyebrow">NOW PLAYING</div><h2 id="cT">찬양을 준비하고 있습니다</h2><div class="ar" id="cA">&nbsp;</div></div>
+      </div>
+      <div class="nx" id="nx" hidden></div>
+      <div class="prog">
+        <div class="bar"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치"></div>
+        <div class="times"><span><b id="tCur">0:00</b> / <span id="tTot">0:00</span></span><span>남은 시간 <b id="tLeft">-0:00</b></span></div>
+      </div>
+      <div class="ctl">
+        <button class="ib" id="rep" type="button" aria-label="반복 방식 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span class="one" id="repOne" hidden>1</span></button>
+        <button class="ib" id="prev" type="button" aria-label="이전 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.2v14H6zM20 5.5v13L9.5 12z"/></svg></button>
+        <button class="ib play" id="pp" type="button" aria-label="재생"><svg id="ppI" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="ib" id="next" type="button" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM4 5.5v13L14.5 12z"/></svg></button>
+        <button class="ib" id="stop" type="button" aria-label="멈추기"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+      </div>
+      <div class="mode" id="mode">전체 반복</div>
+      <div class="vol">
+        <button class="ib" id="mute" type="button" aria-label="소리 끄기"><svg id="volI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <input type="range" id="vol" min="0" max="100" value="80" aria-label="음량">
+        <span id="volN">80</span>
+      </div>
+      <div class="note">화면을 켜 둔 채 들어 주세요. 휴대폰 화면이 꺼지면 재생이 멈출 수 있습니다. 아이폰은 음량 막대 대신 휴대폰 옆 단추로 소리를 조절해 주세요.</div>
+    </section>
+
+    <aside class="card list" aria-label="재생 목록">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabAll" aria-selected="true" type="button">전체 찬양<span class="n" id="nAll"></span></button>
+        <button class="tab" role="tab" id="tabMy" aria-selected="false" type="button">나의 목록<span class="n" id="nMy"></span></button>
+      </div>
+      <div class="tool" id="tool"></div>
+      <div class="hint" id="hint"></div>
+      <div class="tracks" id="tracks"></div>
+    </aside>
+  </div>
+
+  <div class="foot"><span>충만한교회 성도들을 위한 서비스입니다. 유튜브 영상의 광고·재생 설정은 유튜브 원본을 따릅니다.</span><button type="button" id="admBtn">관리</button></div>
+</div>
+
+<div class="dlg" id="dlg" hidden>
+  <div class="box" role="dialog" aria-labelledby="dlgH">
+    <h3 id="dlgH">찬양 목록 관리</h3>
+    <div id="keyBox">
+      <p>관리자 암호를 넣어 주세요. 이 기기에서 기억합니다.</p>
+      <div class="row"><input type="password" id="keyIn" placeholder="관리자 암호" inputmode="numeric" autocomplete="off"><button class="pill g" id="keyOk" type="button">확인</button></div>
+      <div class="msg no" id="keyMsg" hidden></div>
+    </div>
+    <div id="admBox" hidden>
+      <p>유튜브 주소를 붙여 넣고 [확인]을 누르면, 홈페이지에서 재생할 수 있는 영상인지 먼저 알려 드립니다.</p>
+      <div class="row"><input type="text" id="urlIn" placeholder="https://youtu.be/…" autocomplete="off"><button class="pill g" id="chk" type="button">확인</button></div>
+      <div class="msg" id="chkMsg" hidden></div>
+      <div id="addBox" hidden>
+        <div class="row"><input type="text" id="addT" placeholder="곡 제목"></div>
+        <div class="row"><input type="text" id="addA" placeholder="가수·찬양팀"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:2px 0 6px"><input type="checkbox" id="addFree"> 광고 없이 재생되는 영상입니다 (확인한 경우만)</label>
+        <div class="bx" style="margin-top:4px"><button class="pill g" id="addOk" type="button">목록에 추가</button></div>
+      </div>
+      <div style="margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:12px"><b style="color:var(--gold2)">교회 음원(MP3) 연결</b><p style="margin:6px 0">사용 허락을 받은 MP3를 구글 드라이브 「충만한교회 CCM 음원」 폴더에 올린 뒤 [폴더 불러오기]를 누르세요. 곡에 연결하면 이름이 확인된 성도에게는 광고 없이 교회 음원으로 재생됩니다. (썸네일은 자동으로 만들어집니다)</p><div class="bx" style="justify-content:flex-start;margin-top:6px"><button class="pill g" id="mpLoad" type="button">폴더 불러오기</button></div><div id="mpList"></div><div class="msg" id="mpMsg" hidden></div></div>
+      <p style="margin-top:16px">목록은 제목 가나다순으로 자동 정렬됩니다. 광고/무광고 · 숨김 · 지움 (바꾼 뒤 [저장])</p>
+      <div class="al" id="al"></div>
+      <div class="msg" id="saveMsg" hidden></div>
+      <div class="bx"><button class="pill" id="keyOut" type="button">암호 지우기</button><button class="pill" id="dlgX" type="button">닫기</button><button class="pill g" id="saveOk" type="button">저장</button></div>
+    </div>
+    <div class="bx" id="keyX"><button class="pill" type="button" onclick="document.getElementById('dlg').hidden=true">닫기</button></div>
+  </div>
+</div>
+<div class="dlg" id="mem" hidden>
+  <div class="box" role="dialog" aria-labelledby="memH">
+    <h3 id="memH">충만한교회 성도들을 위한 서비스입니다.</h3>
+    <p>충만한교회 CCM은 우리 교회 성도님들께만 제공됩니다. 교적부에 등록된 이름을 처음 한 번만 확인하면, 이 기기에서는 다시 묻지 않습니다.</p>
+    <div class="row"><input type="text" id="memIn" placeholder="이름 (교적부에 등록된 이름)" autocomplete="name"><button class="pill g" id="memOk" type="button">확인</button></div>
+    <div class="msg no" id="memMsg" hidden></div>
+    <div class="bx"><button class="pill" id="memX" type="button">홈페이지로 돌아가기</button></div>
+  </div>
+</div>
+<div class="dim" id="dim" aria-hidden="true"><span>화면을 누르면 다시 밝아집니다</span></div>
+
+<script type="text/x-cm" id="cmMain">
+{
+const EXEC='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec';
+let ALL=window.__CCM0||[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+function call(fn,...args){return fetch(EXEC,{method:'POST',body:JSON.stringify({fn:fn,args:args}),credentials:'omit'}).then(r=>r.json()).then(j=>{if(j&&j.__err)throw j;return j;});}
+/* 2026-12-14 받은 음성·음원은 기기에 저장(다시 들을 때 서버에 안 감) + 서버가 바쁘면 잠시 뒤 다시 받기 */
+const ADB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('cm_audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}}));},
+  idx(){try{return JSON.parse(localStorage.getItem('cm_aidx')||'{}');}catch(e){return {};}},
+  sidx(o){try{localStorage.setItem('cm_aidx',JSON.stringify(o));}catch(e){}},
+  async get(k){try{const d=await this.open();const b=await new Promise(ok=>{const q=d.transaction('a').objectStore('a').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);});if(b){const o=this.idx();o[k]=Date.now();this.sidx(o);}return b;}catch(e){return null;}},
+  async put(k,blob,lim){try{const d=await this.open();await new Promise(ok=>{const tx=d.transaction('a','readwrite');tx.objectStore('a').put(blob,k);tx.oncomplete=ok;tx.onerror=ok;tx.onabort=ok;});
+    const o=this.idx();o[k]=Date.now();const pre=k.slice(0,2),ks=Object.keys(o).filter(x=>x.slice(0,2)===pre).sort((x,y)=>o[x]-o[y]);
+    const del=ks.slice(0,Math.max(0,ks.length-(lim||40)));if(del.length){const tx=d.transaction('a','readwrite');del.forEach(x=>{tx.objectStore('a').delete(x);delete o[x];});}this.sidx(o);}catch(e){}}};
+async function retry(fn,n){let e;for(let i=0;i<(n||3);i++){try{return await fn();}catch(x){e=x;if(i<(n||3)-1)await new Promise(r=>setTimeout(r,1200*(i+1)+Math.random()*900));}}throw e;}
+function b64Blob(d,m){const b=atob(d),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:m||'audio/mpeg'});}
+/* 교회 음원(MP3): 성도 확인 토큰이 있으면 MP3로, 없으면 유튜브로 */
+let TOK=LS.get('cm_ccm_tok',''), WHO=LS.get('cm_ccm_who',''), RAW=ALL.slice();
+const hg=t=>{const c=String(t||'').trim().charAt(0);return c>='가'&&c<='힣'?0:1;};
+const effAd=s=>!!s.ad&&!(s.m&&TOK);
+const isAu=s=>!!(s&&s.m&&TOK);
+function arrange(){RAW.forEach(s=>{if(s.yt===undefined)s.yt=s.id;});ALL=RAW.filter(s=>s.yt||isAu(s)).sort((x,y)=>{const p=hg(x.t),q=hg(y.t);if(p!==q)return p-q;const s=String(x.t).trim().toLowerCase(),t=String(y.t).trim().toLowerCase();return s<t?-1:s>t?1:0;});}
+arrange();
+/* 2026-12-15 교회 자체 썸네일(교회 계정 디자인 v2): 교회 음원으로 재생하는 곡에만 */
+function cmThumb(name){
+  var s=String(name).replace(/\.(mp3|mp4|m4a|wav)$/i,'').replace(/\s+/g,' ').trim();
+  var i=s.lastIndexOf(' - '),t=i>0?s.slice(0,i):s,a=i>0?s.slice(i+3):'';
+  var h=0;for(var k=0;k<t.length;k++)h=(h*31+t.charCodeAt(k))>>>0;
+  var P=[['#FF7A59','#FFB86B','#FF4F81'],['#2EC4B6','#7FE3C9','#1A8FE3'],['#8E6CFF','#C59BFF','#FF6FB5'],['#FFC93C','#FF8A3D','#FF5E62'],
+         ['#36C2F2','#7AE7FF','#4D6BFF'],['#4CD07D','#B6F06A','#1FB5A8'],['#FF6F91','#FFB3C7','#C86BFA'],['#5B8CFF','#9EC1FF','#7A5CFF'],
+         ['#FF9F43','#FFD56B','#F368E0'],['#00B8A9','#8BE8D7','#F6D743'],['#E056FD','#F8A5C2','#686DE0'],['#F9A826','#FDE68A','#38BDF8']];
+  var c=P[h%P.length],r=(h>>4)%360,x1=60+(h>>6)%260,y1=40+(h>>9)%200,x2=200+(h>>12)%240,y2=240+(h>>15)%200;
+  var main=t.replace(/\s*[\(（][^\)）]*[\)）]\s*/g,' ').trim()||t;
+  var sub=(t.match(/[\(（]([^\)）]*)[\)）]/)||[])[1]||'';
+  function esc(x){return x.replace(/[&<>"']/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+  function wrap(x,n){var w=[],line='';x.split(' ').forEach(function(p){if((line+' '+p).trim().length>n&&line){w.push(line);line=p;}else line=(line+' '+p).trim();});if(line)w.push(line);
+    var o=[];w.forEach(function(l){while(l.length>n){o.push(l.slice(0,n));l=l.slice(n);}o.push(l);});return o.slice(0,3);}
+  var L=wrap(main,main.length>14?8:7),mx=Math.max.apply(null,L.map(function(l){return l.length;})),
+      fs=Math.min(L.length>2?52:L.length>1?60:70,Math.floor(396/Math.max(1,mx))),y0=292-(L.length-1)*fs*0.6;
+  var T=L.map(function(l,j){return '<text x="42" y="'+(y0+j*fs*1.16)+'" font-size="'+fs+'" font-weight="900" fill="#fff" filter="url(#s)">'+esc(l)+'</text>';}).join('');
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" font-family="Noto Sans KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif">'+
+    '<defs><linearGradient id="g" gradientTransform="rotate('+r+' .5 .5)"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient>'+
+    '<radialGradient id="b"><stop offset="0" stop-color="'+c[1]+'" stop-opacity=".95"/><stop offset="1" stop-color="'+c[1]+'" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="w"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>'+
+    '<filter id="s" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter></defs>'+
+    '<rect width="480" height="480" fill="url(#g)"/>'+
+    '<circle cx="'+x1+'" cy="'+y1+'" r="230" fill="url(#b)"/><circle cx="'+x2+'" cy="'+y2+'" r="170" fill="url(#w)"/>'+
+    '<circle cx="'+(480-x1/2)+'" cy="'+(60+y1/3)+'" r="64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>'+
+    '<circle cx="'+(480-x1/2)+'" cy="'+(60+y1/3)+'" r="86" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>'+
+    '<rect width="480" height="480" fill="url(#d)"/>'+
+    '<rect x="42" y="40" width="152" height="32" rx="16" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".5"/>'+
+    '<text x="118" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">충만한교회 CCM</text>'+T+
+    (sub&&y0+L.length*fs*1.16+2<392?'<text x="42" y="'+(y0+L.length*fs*1.16+2)+'" font-size="22" font-weight="500" fill="#fff" fill-opacity=".9" filter="url(#s)">'+esc(sub.slice(0,28))+'</text>':'')+
+    (a?'<rect x="42" y="412" width="44" height="3" rx="1.5" fill="#fff"/><text x="42" y="446" font-size="23" font-weight="700" fill="#fff" filter="url(#s)">'+esc(a.slice(0,24))+'</text>':'')+
+    '</svg>';
+  var u='c'+h.toString(36);
+  return svg.replace(/id="(\w)"/g,'id="$1'+u+'"').replace(/url\(#(\w)\)/g,'url(#$1'+u+')');
+}
+const artOf=s=>cmThumb(String(s.t||'').replace(/ - /g,' – ')+(s.a?' - '+s.a:''));
+function artSvg(s){const v=artOf(s);return '<div class="abg">'+v+'</div><div class="afg">'+v+'</div>';}
+function thumb(s){return isAu(s)||!s.yt?'<span class="th art-th">'+artOf(s)+'</span>':'<span class="th" style="background-image:url(https://i.ytimg.com/vi/'+esc(s.yt)+'/mqdefault.jpg)"></span>';}
+
+let MY=LS.get('cm_ccm_my',[]).filter(id=>ALL.some(x=>x.id===id));
+let view='all', src='all', idx=0, rep=LS.get('cm_ccm_rep','all'), vol=LS.get('cm_ccm_vol',80), muted=false;
+let moved=false, lastC=-1, player=null, ready=false, playing=false, started=false, seeking=false, bad={};
+const byId=id=>ALL.find(x=>x.id===id);
+const queue=()=>src==='my'?MY.map(byId).filter(Boolean):ALL;
+
+/* ── 목록 그리기 ── */
+const IC={plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',dn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>'};
+function sec(){return '';}
+function nxUi(){const q=queue(),el=$('nx');if(!el)return;if(!started||!q.length){el.hidden=true;return;}let j=idx+1;if(rep==='one')j=idx;else if(j>=q.length){if(rep==='off'){el.hidden=false;el.innerHTML='마지막 곡입니다';return;}j=0;}const n=q[j];if(!n){el.hidden=true;return;}el.hidden=false;el.innerHTML='다음 곡'+(effAd(n)?'<span class="adb">광고 후 시작</span>':'<span class="okb">바로 이어짐</span>')+'<b>'+esc(n.t)+'</b>';}
+function render(){
+  $('nAll').textContent=ALL.length;$('nMy').textContent=MY.length;
+  $('tabAll').setAttribute('aria-selected',view==='all');$('tabMy').setAttribute('aria-selected',view==='my');
+  const q=view==='my'?MY.map(byId).filter(Boolean):ALL, curId=(queue()[idx]||{}).id, onSrc=src===view;
+  if(view==='all'){
+    $('tool').innerHTML='<button class="pill g" type="button" data-a="playall">'+IC.play+'처음부터 전체 듣기</button>'+(!TOK?'<button class="pill" type="button" data-a="mem">성도 확인</button>':'');
+    $('hint').textContent='제목 가나다순입니다. 곡을 누르면 그 곡부터 이어서 재생되고, ＋를 누르면 나의 목록에 담깁니다.';
+  }else{
+    $('tool').innerHTML=MY.length?'<button class="pill g" type="button" data-a="playmy">'+IC.play+'나의 목록 듣기</button><button class="pill" type="button" data-a="pick">＋ 곡 더 담기</button><button class="pill" type="button" data-a="clear" id="clr">모두 비우기</button>':'';
+    $('hint').textContent=MY.length?'▲▼로 순서를 바꾸고 ✕로 뺄 수 있습니다. 이 기기에 저장됩니다.':'';
+  }
+  if(!q.length){$('tracks').innerHTML='<div class="empty"><b>나의 목록이 비어 있습니다</b><br>‘전체 찬양’에서 곡 옆의 ＋를 눌러<br>듣고 싶은 찬양만 골라 담아 보세요.<br><br><button class="pill g" type="button" data-a="pick">전체 찬양에서 고르기</button></div>';return;}
+  $('tracks').innerHTML=q.map((s,i)=>{
+    const cur=onSrc&&s.id===curId, inMy=MY.indexOf(s.id)>-1;
+    const side=view==='all'?'<button class="sb'+(inMy?' in':'')+'" type="button" data-a="tog" data-id="'+esc(s.id)+'" aria-label="'+(inMy?'나의 목록에서 빼기':'나의 목록에 담기')+'">'+(inMy?IC.chk:IC.plus)+'</button>'
+      :'<button class="sb" type="button" data-a="up" data-i="'+i+'" aria-label="위로">'+IC.up+'</button><button class="sb" type="button" data-a="dn" data-i="'+i+'" aria-label="아래로">'+IC.dn+'</button><button class="sb" type="button" data-a="rm" data-i="'+i+'" aria-label="빼기">'+IC.x+'</button>';
+    return sec(q,i)+'<div class="tr'+(cur?' cur':'')+(bad[s.id]?' bad':'')+'" data-a="go" data-i="'+i+'" role="button" tabindex="0"><span class="no">'+(i+1)+'</span>'+thumb(s)+'<span class="tt"><div class="t1"><span class="tn">'+esc(s.t)+'</span>'+(isAu(s)?'':effAd(s)?'<span class="adb">광고</span>':'')+'</div><div class="t2">'+esc(s.a)+'</div></span><span class="du">'+(s.d?fmt(s.d):'')+'</span>'+side+'</div>';
+  }).join('');
+}
+function saveMy(){LS.set('cm_ccm_my',MY);}
+let clrSure=0;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a!=='go')e.stopPropagation();
+  if(a==='go'){src=view;playAt(i);}
+  else if(a==='playall'){src='all';playAt(0);}
+  else if(a==='playmy'){src='my';playAt(0);}
+  else if(a==='mem'){memOpen();}
+  else if(a==='pick'){view='all';render();$('tracks').scrollTop=0;}
+  else if(a==='tog'){const id=b.dataset.id,k=MY.indexOf(id);if(k>-1){MY.splice(k,1);if(src==='my')fixIdxAfterRemove(k);}else MY.push(id);saveMy();render();}
+  else if(a==='up'&&i>0){move(i,i-1);}
+  else if(a==='dn'&&i<MY.length-1){move(i,i+1);}
+  else if(a==='rm'){MY.splice(i,1);if(src==='my')fixIdxAfterRemove(i);saveMy();render();}
+  else if(a==='clear'){if(Date.now()-clrSure<3000){MY=[];saveMy();if(src==='my'){src='all';}render();}else{clrSure=Date.now();b.textContent='한 번 더 누르면 비웁니다';setTimeout(()=>{if($('clr'))$('clr').textContent='모두 비우기';},3000);}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tr'))e.target.click();});
+function move(i,j){const x=MY.splice(i,1)[0];MY.splice(j,0,x);if(src==='my'){if(idx===i)idx=j;else if(idx===j)idx=i;}saveMy();render();}
+function fixIdxAfterRemove(k){if(k<idx)idx--;else if(k===idx){if(!MY.length){src='all';idx=0;}else{idx=Math.min(idx,MY.length-1);playAt(idx);}}}
+$('tabAll').onclick=()=>{view='all';render();};
+$('tabMy').onclick=()=>{view='my';render();};
+
+/* ── 재생 ── */
+function setNow(){const s=queue()[idx];if(!s)return;$('cT').textContent=s.t;$('cA').textContent=s.a;$('eyebrow').textContent=(src==='my'?'나의 목록':'전체 찬양')+' · '+(idx+1)+' / '+queue().length;document.title=s.t+' · 충만한교회 CCM';nxUi();}
+let eng='yt',auReq=0;const au=new Audio();au.preload='auto';const AUC={};
+function stopYt(){try{if(ready&&player.pauseVideo)player.pauseVideo();}catch(e){}}
+function showArt(s){const a=$('art');if(!s){a.hidden=true;a.innerHTML='';return;}a.innerHTML=artSvg(s,false);a.hidden=false;}
+function playAt(i){if(!TOK){memOpen();return;}const q=queue();if(!q.length)return;idx=(i+q.length)%q.length;const s=q[idx];setNow();started=true;$('gate').hidden=true;
+  if(isAu(s)){eng='au';stopYt();showArt(s);loadAu(s);}
+  else{eng='yt';try{au.pause();}catch(e){}showArt(null);ytFresh=1;if(ready){if(FADE1){try{player.setVolume(0);}catch(e){}}else{try{player.setVolume(vol);}catch(e){}}if(ytReady===s.yt){ytReady='';try{if(!muted)player.unMute();player.seekTo(0,true);player.playVideo();}catch(e){player.loadVideoById(s.yt);}}else{ytPre='';ytReady='';try{if(!muted)player.unMute();}catch(e){}player.loadVideoById(s.yt);}}}
+  render();scrollCur();}
+const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let unl=false;const silent=()=>au.src.slice(0,5)==='data:';
+function unlock(){if(unl)return;unl=true;try{au.src=SIL;const p=au.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+const PF={};function getAu(s){const key='c_'+s.id+'_'+(s.mv||'');return PF[key]||(PF[key]=(async()=>{const bl=await ADB.get(key);if(bl)return {ok:true,bl:bl};const r=await retry(()=>call('api_ccmAudio',TOK,s.id).then(r=>{if(!r||(!r.ok&&r.msg!=='tok'&&r.msg!=='none'))throw r;return r;}),3);if(!r.ok)return r;const b=b64Blob(r.d,r.m);ADB.put(key,b,50);return {ok:true,bl:b};})().finally(()=>{setTimeout(()=>{delete PF[key];},3000);}));}
+/* 2026-12-18 유튜브↔교회 음원 사이 끊김 줄이기: 다음 곡을 미리 준비 (음원은 미리 받기, 유튜브는 소리 끈 채 미리 불러 첫 화면에서 멈춰 둠) */
+let ytPre='',ytReady='';function prepYt(id){if(!ready||ytPre===id||ytReady===id)return;ytPre=id;ytReady='';try{player.mute();player.loadVideoById(id);}catch(e){ytPre='';}}
+function preNext(){if(rep==='one')return;const q=queue();if(q.length<2)return;const n=q[(idx+1)%q.length];if(isAu(n)){if(!AUC[n.id])getAu(n).catch(()=>{});}else if(n.yt&&eng==='au')prepYt(n.yt);}
+function loadAu(s){const my=++auReq;if(!AUC[s.id]){try{au.pause();}catch(e){}unlock();}const go=u=>{if(my!==auReq)return;au.src=u;au.volume=FADE1?0:(muted?0:vol/100);au._fresh=1;au.muted=muted;const p=au.play();if(p&&p.catch)p.catch(()=>{if(!playing)$('gate').hidden=false;});};
+  if(AUC[s.id]){go(AUC[s.id]);return;}
+  (async()=>{$('cA').textContent='찬양을 불러오는 중입니다…';
+      const r=await getAu(s);if(my!==auReq)return;
+      if(!r.ok){if(r.msg==='tok'){TOK='';LS.set('cm_ccm_tok','');arrange();render();memOpen();return;}auFail(s);return;}
+      const bl=r.bl;
+    if(my!==auReq)return;
+    const url=URL.createObjectURL(bl);const ks=Object.keys(AUC);if(ks.length>=4){URL.revokeObjectURL(AUC[ks[0]]);delete AUC[ks[0]];}AUC[s.id]=url;$('cA').textContent=s.a;go(url);
+  })().catch(()=>{if(my===auReq)auFail(s);});}
+function auFail(s){bad[s.id]=1;$('cA').textContent='음원을 불러오지 못해 다음 곡으로 넘어갑니다';render();setTimeout(()=>next(false),1500);}
+au.addEventListener('playing',()=>{if(eng!=='au'||silent())return;if(au._fresh){au._fresh=0;if(FADE1){FADE1=0;fadeIn(3500);}else{clearInterval(fadeT);fadeT=0;au.volume=muted?0:vol/100;}}clearTimeout(preT);preT=setTimeout(preNext,4000);playing=true;started=true;moved=true;$('gate').hidden=true;ui();});
+let preT=0;au.addEventListener('pause',()=>{if(eng!=='au'||silent())return;playing=false;ui();});
+au.addEventListener('ended',()=>{if(eng!=='au'||silent())return;playing=false;ui();next(true);});
+au.addEventListener('loadedmetadata',()=>{const s=queue()[idx];if(eng==='au'&&!silent()&&s&&!(s.d&&Math.abs(s.d-au.duration)<3)&&isFinite(au.duration)&&au.duration){s.d=Math.round(au.duration);render();}});
+function scrollCur(){if(view!==src)return;const el=document.querySelector('.tr.cur');if(el&&el.scrollIntoView){const box=$('tracks');const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
+function next(auto){const q=queue();if(!q.length)return;if(auto&&rep==='one'){if(eng==='au'){au.currentTime=0;au.play();}else{player.seekTo(0,true);player.playVideo();}return;}if(idx+1>=q.length){if(auto&&rep==='off'){playing=false;ui();return;}playAt(0);}else playAt(idx+1);}
+function prev(){if(eng==='au'){if(au.currentTime>5){au.currentTime=0;return;}}else if(ready&&player.getCurrentTime&&player.getCurrentTime()>5){player.seekTo(0,true);return;}playAt(idx-1);}
+function ui(){if(playing){awake(true);if(!dimT)poke();}else{awake(false);clearTimeout(dimT);dimT=0;setDim(false);}$('ppI').innerHTML=playing?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M7 4.5v15l13-7.5z"/>';$('pp').setAttribute('aria-label',playing?'일시 정지':'재생');$('disc').classList.toggle('spin',playing);$('art').classList.toggle('on',playing&&eng==='au');nxUi();}
+function repUi(){$('rep').classList.toggle('on',rep!=='off');$('repOne').hidden=rep!=='one';$('mode').textContent=rep==='all'?'전체 반복':rep==='one'?'한 곡 반복':'반복 안 함';nxUi();}
+$('rep').onclick=()=>{rep=rep==='all'?'one':rep==='one'?'off':'all';LS.set('cm_ccm_rep',rep);repUi();};
+$('pp').onclick=()=>{if(!started){playAt(idx);return;}if(eng==='au'){if(au.paused)au.play();else au.pause();return;}if(!ready)return;if(playing)player.pauseVideo();else player.playVideo();};
+$('next').onclick=()=>next(false);
+$('prev').onclick=()=>prev();
+$('stop').onclick=()=>{if(eng==='au'){au.pause();return;}if(!ready)return;player.pauseVideo();};
+$('startBtn').onclick=()=>{src='all';playAt(idx);};
+const seek=$('seek');
+seek.addEventListener('input',()=>{seeking=true;seek.style.setProperty('--p',seek.value/10+'%');const d=eng==='au'?(isFinite(au.duration)?au.duration:0):ready&&player.getDuration?player.getDuration():0;$('tCur').textContent=fmt(d*seek.value/1000);});
+seek.addEventListener('change',()=>{if(eng==='au'){const d=isFinite(au.duration)?au.duration:0;if(d)au.currentTime=d*seek.value/1000;}else{const d=player.getDuration?player.getDuration():0;if(d)player.seekTo(d*seek.value/1000,true);}seeking=false;});
+const volEl=$('vol');
+function volUi(){volEl.value=muted?0:vol;volEl.style.setProperty('--p',(muted?0:vol)+'%');$('volN').textContent=muted?'끔':vol;$('mute').setAttribute('aria-label',muted?'소리 켜기':'소리 끄기');$('volI').innerHTML=muted||!vol?'<path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/>':'<path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';}
+volEl.addEventListener('input',()=>{clearInterval(fadeT);fadeT=0;vol=+volEl.value;muted=false;LS.set('cm_ccm_vol',vol);if(ready){player.unMute();player.setVolume(vol);}au.muted=false;au.volume=vol/100;volUi();});
+$('mute').onclick=()=>{muted=!muted;if(ready){if(muted)player.mute();else{player.unMute();player.setVolume(vol);}}au.muted=muted;volUi();};
+setInterval(()=>{let d,c;if(eng==='au'){d=isFinite(au.duration)?au.duration:0;c=au.currentTime||0;}else{if(!ready||!player.getDuration)return;d=player.getDuration()||0;c=player.getCurrentTime()||0;}if(c!==lastC){if(lastC>=0&&c>0){moved=true;$('gate').hidden=true;}lastC=c;}$('tTot').textContent=fmt(d);$('tLeft').textContent='-'+fmt(d-c);if(!seeking){$('tCur').textContent=fmt(c);const p=d?c/d*1000:0;seek.value=p;seek.style.setProperty('--p',p/10+'%');}},500);
+
+/* ── 2026-12-18 페이드 인: 처음 재생하는 첫 곡만 3.5초에 걸쳐 볼륨을 천천히 올림, 이어지는 곡은 그대로 (12-18 수정) ── */
+let fadeT=0,ytFresh=1,FADE1=1;function fadeIn(ms){clearInterval(fadeT);fadeT=0;const tgt=muted?0:vol;const setV=v=>{try{if(eng==='au')au.volume=Math.max(0,Math.min(1,v/100));else if(ready&&player.setVolume)player.setVolume(Math.round(v));}catch(e){}};if(!tgt){setV(0);return;}const t0=Date.now();setV(0);fadeT=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);setV(tgt*k*k*(3-2*k));if(k>=1){clearInterval(fadeT);fadeT=0;setV(muted?0:vol);}},60);}
+/* ── 재생 중 화면 켜 두기(휴대폰) · 앱에서만 손대지 않고 3분 지나면 어둡게(밝기 약 30%) — PC는 PC 설정을 따름 (2026-12-18) ── */
+const APP=window.ChungmanApp;const IS_PC=!APP&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);let wl=null,ns=null,dimT=0,dimOn=false,swallow=false;
+function appCall(f,a){try{if(APP&&typeof APP[f]==='function')return APP[f](a);}catch(e){}}
+async function awake(on){if(IS_PC)return;appCall('keepScreen',!!on);
+  if(on){if(wl||(ns&&ns.isEnabled))return;
+    try{if(navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});return;}}catch(e){wl=null;}
+    try{if(!ns&&window.NoSleep){try{delete Navigator.prototype.wakeLock;}catch(x){}ns=new NoSleep();}if(ns&&!ns.isEnabled){const p=ns.enable();if(p&&p.catch)p.catch(()=>{});}}catch(e){}}
+  else{try{if(wl){wl.release();wl=null;}}catch(e){}try{if(ns&&ns.isEnabled)ns.disable();}catch(e){}}}
+function setDim(on){if(dimOn===on)return;dimOn=on;$('dim').classList.toggle('on',on);appCall('setBrightness',on?0.3:-1);}
+function poke(){clearTimeout(dimT);dimT=0;if(dimOn)setDim(false);if(playing&&APP)dimT=setTimeout(()=>{if(playing)setDim(true);},180000);}
+['pointerdown','keydown','wheel'].forEach(t=>document.addEventListener(t,()=>{if(dimOn)swallow=true;poke();if(playing)awake(true);},{capture:true,passive:true}));
+document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing){wl=null;awake(true);}});
+window.addEventListener('pagehide',()=>{appCall('setBrightness',-1);appCall('keepScreen',false);});
+
+window.onYouTubeIframeAPIReady=function(){
+  const first=(ALL.find(x=>x.yt)||{}).yt;if(!first){if(!ALL.length)$('cT').textContent='아직 등록된 찬양이 없습니다';return;}
+  player=new YT.Player('yt',{videoId:first,host:'https://www.youtube.com',playerVars:{playsinline:1,rel:0,modestbranding:1,autoplay:1,origin:location.origin},
+    events:{onReady:()=>{ready=true;player.setVolume(vol);setNow();if(!TOK)return;
+        try{const s0=queue()[idx];if(isAu(s0)&&!started){eng='au';try{player.stopVideo();}catch(e){}$('gate').hidden=false;}else if(isAu(s0)){}else if(eng==='yt'){if(started&&s0&&s0.yt!==first)player.loadVideoById(s0.yt);else player.playVideo();}}catch(e){}
+        setTimeout(()=>{const st=player.getPlayerState?player.getPlayerState():-1;if(!playing&&!moved&&(st===-1||st===5)){$('gate').hidden=false;}},2500);},
+      onStateChange:e=>{if(eng==='au'){if(ytPre&&e.data===YT.PlayerState.PLAYING){try{player.pauseVideo();player.seekTo(0,true);}catch(x){}ytReady=ytPre;ytPre='';}return;}const S=YT.PlayerState;if(e.data===S.PLAYING){clearTimeout(preT);preT=setTimeout(preNext,4000);if(ytFresh){ytFresh=0;if(FADE1){FADE1=0;fadeIn(3500);}}playing=true;started=true;$('gate').hidden=true;const s=queue()[idx];if(s&&!s.d){const d=Math.round(player.getDuration()||0);if(d){s.d=d;render();}}}else if(e.data===S.PAUSED||e.data===S.ENDED||e.data===S.CUED)playing=false;ui();if(e.data===S.ENDED)next(true);},
+      onError:e=>{if(eng==='au')return;const s=queue()[idx];if(s)bad[s.id]=1;$('cA').textContent='이 영상은 지금 재생할 수 없어 다음 곡으로 넘어갑니다';render();setTimeout(()=>next(false),1500);}}});
+};
+let ytOn=false;function loadYt(){if(ytOn)return;ytOn=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{$('cT').textContent='유튜브 플레이어를 불러오지 못했습니다';};document.head.appendChild(tag);}
+if(TOK)loadYt();
+$('gate').hidden=true;
+render();repUi();volUi();ui();
+setTimeout(()=>{try{const ua=navigator.userAgent;const k=/ChungmanApp/.test(ua)?'':/iPhone|iPad/.test(ua)?'ios':/Android|Mobile/.test(ua)?'mobile':'pc';call('api_hit','','ccm',/ChungmanApp/.test(ua)?'app':'web',k,'').catch(()=>{});}catch(e){}},1500);
+
+/* ── 성도 확인 (기기당 처음 한 번) ── */
+function memOpen(){$('mem').hidden=false;$('memMsg').hidden=true;setTimeout(()=>{try{$('memIn').focus();}catch(e){}},50);}
+$('memOk').onclick=()=>{const n=$('memIn').value.trim();if(!n)return;unlock();msg($('memMsg'),true,'확인하는 중…');
+  call('api_ccmEnter',n).then(r=>{if(!r.ok){msg($('memMsg'),false,r.msg||'확인하지 못했습니다.');return;}
+    TOK=r.tok;WHO=r.name;LS.set('cm_ccm_tok',TOK);LS.set('cm_ccm_who',WHO);LS.set('cm_ccm_memask',1);$('mem').hidden=true;
+    const cur=(queue()[idx]||{}).id;arrange();const k=queue().findIndex(x=>x.id===cur);idx=k<0?0:k;render();nxUi();if(!started){unlock();src='all';playAt(0);}loadYt();}).catch(()=>msg($('memMsg'),false,'서버에 연결하지 못했습니다.'));};
+$('memIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('memOk').click();});
+$('memX').onclick=()=>{$('close').click();};
+if(!TOK)memOpen();
+
+/* ── 관리 ── */
+let KEY=LS.get('cm_ccm_k',''), ADM=[], chkRes=null, delSure={};
+function showKey(){$('keyBox').hidden=false;$('keyX').hidden=false;$('admBox').hidden=true;}
+function openAdm(){$('dlg').hidden=false;if(!KEY){showKey();return;}call('api_ccmAdmin',KEY).then(r=>{if(!r.ok){KEY='';LS.set('cm_ccm_k','');showKey();$('keyMsg').hidden=false;$('keyMsg').textContent='암호가 맞지 않습니다.';return;}ADM=r.all;$('keyBox').hidden=true;$('keyX').hidden=true;$('admBox').hidden=false;drawAdm();}).catch(()=>{showKey();$('keyMsg').hidden=false;$('keyMsg').textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.';});}
+$('admBtn').onclick=openAdm;
+$('keyOk').onclick=()=>{KEY=$('keyIn').value.trim();LS.set('cm_ccm_k',KEY);$('keyMsg').hidden=true;openAdm();};
+$('keyOut').onclick=()=>{KEY='';LS.set('cm_ccm_k','');$('dlg').hidden=true;};
+$('dlgX').onclick=()=>{$('dlg').hidden=true;};
+function drawAdm(){$('al').innerHTML=ADM.map((x,i)=>'<div class="ar2'+(x.on?'':' off')+'"><span style="width:22px;color:var(--dim)">'+(i+1)+'</span><span class="t">'+(x.mp3?'🎵 ':'')+esc(x.t)+' <span style="color:var(--dim)">· '+esc(x.a)+'</span></span><button type="button" class="'+(x.ad?'adon':'')+'" data-m="ad" data-i="'+i+'">'+(x.ad?'광고':'무광고')+'</button><button type="button" data-m="h" data-i="'+i+'">'+(x.on?'숨김':'보임')+'</button><button type="button" class="del'+(delSure[x.id]?' sure':'')+'" data-m="x" data-i="'+i+'">'+(delSure[x.id]?'한 번 더':'지움')+'</button></div>').join('');}
+$('al').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const i=+b.dataset.i,m=b.dataset.m;
+  if(m==='u'&&i>0)ADM.splice(i-1,0,ADM.splice(i,1)[0]);
+  else if(m==='d'&&i<ADM.length-1)ADM.splice(i+1,0,ADM.splice(i,1)[0]);
+  else if(m==='h')ADM[i].on=!ADM[i].on;
+  else if(m==='ad')ADM[i].ad=!ADM[i].ad;
+  else if(m==='x'){const id=ADM[i].id;if(delSure[id]){ADM.splice(i,1);delete delSure[id];}else{delSure[id]=1;setTimeout(()=>{delete delSure[id];drawAdm();},3000);}}
+  drawAdm();});
+function msg(el,ok,t){el.hidden=false;el.className='msg '+(ok?'ok':'no');el.textContent=t;}
+$('chk').onclick=()=>{const u=$('urlIn').value.trim();$('addBox').hidden=true;if(!u)return;msg($('chkMsg'),true,'확인하는 중…');
+  call('api_ccmCheck',KEY,u).then(r=>{chkRes=r;if(!r.ok){msg($('chkMsg'),false,r.msg==='key'?'암호가 맞지 않습니다.':r.msg);return;}
+    if(!r.embed){msg($('chkMsg'),false,'✕ 재생 불가 — '+r.msg+' 같은 곡의 다른(공식) 영상을 찾아 주세요.');return;}
+    if(r.dup){msg($('chkMsg'),false,'이미 목록에 있는 영상입니다.');return;}
+    msg($('chkMsg'),true,'✓ 재생 가능 — '+r.title+' ('+r.author+')');$('addFree').checked=false;$('addT').value=r.title;$('addA').value=r.author;$('addBox').hidden=false;}).catch(()=>msg($('chkMsg'),false,'서버에 연결하지 못했습니다.'));};
+$('addOk').onclick=()=>{if(!chkRes||!chkRes.embed)return;call('api_ccmAdd',KEY,{ad:!$('addFree').checked,id:chkRes.id,t:$('addT').value.trim()||chkRes.title,a:$('addA').value.trim()||chkRes.author}).then(r=>{if(!r.ok){msg($('chkMsg'),false,r.msg);return;}RAW=r.items;arrange();ADM=r.all;MY=MY.filter(id=>ALL.some(x=>x.id===id));drawAdm();render();$('urlIn').value='';$('addBox').hidden=true;msg($('chkMsg'),true,'추가했습니다. 제목 가나다순 자리에 들어갔습니다.');});};
+$('saveOk').onclick=()=>{msg($('saveMsg'),true,'저장하는 중…');call('api_ccmSave',KEY,ADM.map(x=>({id:x.id,on:x.on,ad:!!x.ad}))).then(r=>{if(!r.ok){msg($('saveMsg'),false,r.msg==='key'?'암호가 맞지 않습니다.':'저장하지 못했습니다.');return;}RAW=r.items;arrange();ADM=r.all;MY=MY.filter(id=>ALL.some(x=>x.id===id));saveMy();if(idx>=queue().length)idx=0;drawAdm();render();msg($('saveMsg'),true,'저장했습니다. 다른 분들은 다음에 열 때 바뀐 목록이 보입니다.');}).catch(()=>msg($('saveMsg'),false,'서버에 연결하지 못했습니다.'));};
+let MPF=[];
+$('mpLoad').onclick=()=>{msg($('mpMsg'),true,'폴더를 읽는 중…');call('api_ccmMp3List',KEY).then(r=>{if(!r.ok){msg($('mpMsg'),false,r.msg==='key'?'암호가 맞지 않습니다.':(r.msg||'읽지 못했습니다.'));return;}MPF=r.files;drawMp();if(!MPF.length)msg($('mpMsg'),false,'폴더에 MP3 파일이 아직 없습니다.');else $('mpMsg').hidden=true;}).catch(()=>msg($('mpMsg'),false,'서버에 연결하지 못했습니다.'));};
+function drawMp(){const opts='<option value="">＋ 새 곡으로 추가</option>'+ADM.filter(x=>x.yt).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.t)+' · '+esc(x.a)+'</option>').join('');
+  $('mpList').innerHTML=MPF.map((f,i)=>{const s=ADM.find(x=>x.mp3===f.f);return '<div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)"><div style="font-size:13px">🎵 '+esc(f.n)+' <span style="color:var(--dim)">'+(f.s/1048576).toFixed(1)+'MB</span></div>'
+    +(s?'<div style="font-size:12.5px;color:var(--gold2);margin-top:4px;display:flex;align-items:center;gap:8px">연결됨: '+esc(s.t)+' <button type="button" class="pill" data-mp="un" data-i="'+i+'">연결 해제</button></div>'
+      :'<div class="row" style="margin-top:6px"><select data-sel="'+i+'" style="flex:1;min-width:0">'+opts+'</select></div><div class="row"><input type="text" data-t="'+i+'" placeholder="곡 제목 (새 곡일 때)" value="'+esc(f.n.replace(/\.[^.]+$/,''))+'"></div><div class="row"><input type="text" data-a2="'+i+'" placeholder="가수·찬양팀 (새 곡일 때)"></div><div class="bx" style="margin-top:4px"><button type="button" class="pill g" data-mp="link" data-i="'+i+'">연결</button></div>')+'</div>';}).join('');}
+$('mpList').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(!b)return;const i=+b.dataset.i,f=MPF[i];if(!f)return;let p;
+  if(b.dataset.mp==='un'){const s=ADM.find(x=>x.mp3===f.f);if(!s)return;p=call('api_ccmMp3Set',KEY,'',s.id,'','');}
+  else{const q=sel=>$('mpList').querySelector(sel);const sid=q('[data-sel="'+i+'"]').value,t=q('[data-t="'+i+'"]').value.trim(),a=q('[data-a2="'+i+'"]').value.trim();if(!sid&&!t){msg($('mpMsg'),false,'새 곡은 제목을 넣어 주세요.');return;}p=call('api_ccmMp3Set',KEY,f.f,sid,t,a);}
+  msg($('mpMsg'),true,'저장하는 중…');p.then(r=>{if(!r.ok){msg($('mpMsg'),false,r.msg==='key'?'암호가 맞지 않습니다.':(r.msg||'저장하지 못했습니다.'));return;}RAW=r.items;arrange();ADM=r.all;drawAdm();drawMp();render();msg($('mpMsg'),true,'저장했습니다. 성도 확인을 한 기기에서는 이 곡이 교회 음원으로 재생됩니다.');}).catch(()=>msg($('mpMsg'),false,'서버에 연결하지 못했습니다.'));});
+}
+</script>
+<script>(function(){var EX='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',K='cm_ccm_list_cache',done=false;function run(l){if(done)return;done=true;window.__CCM0=l;var s=document.createElement('script');s.text=document.getElementById('cmMain').text;document.body.appendChild(s);}var c=null;try{c=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}if(c&&c.length)run(c);fetch(EX,{method:'POST',body:JSON.stringify({fn:'api_ccm',args:[]}),credentials:'omit'}).then(function(r){return r.json()}).then(function(j){var l=(j&&j.items)||[];try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}run(l);}).catch(function(){run(c||[]);});})();</script>
+</body>
+</html>
