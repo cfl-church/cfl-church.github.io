@@ -170,7 +170,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <div class="grid">
     <section class="card" aria-label="플레이어">
       <div class="stage"><div id="yt"></div><div class="art" id="art" hidden></div>
-        <div class="gate" id="gate"><button class="big" id="startBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>전체 듣기</button><p>준비된 찬양이 순서대로 이어서 재생됩니다</p></div>
+        <div class="gate" id="gate"><button class="big" id="startBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>찬양 시작</button><p>한 번 누르시면 끝까지 이어서 재생됩니다</p></div>
       </div>
       <div class="now">
         <div class="disc" id="disc" aria-hidden="true"></div>
@@ -349,9 +349,9 @@ let clrSure=0;
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
   if(a!=='go')e.stopPropagation();
-  if(a==='go'){src=view;playAt(i);}
-  else if(a==='playall'){src='all';playAt(0);}
-  else if(a==='playmy'){src='my';playAt(0);}
+  if(a==='go'){unlock();src=view;playAt(i);}
+  else if(a==='playall'){unlock();src='all';playAt(0);}
+  else if(a==='playmy'){unlock();src='my';playAt(0);}
   else if(a==='mem'){memOpen();}
   else if(a==='pick'){view='all';render();$('tracks').scrollTop=0;}
   else if(a==='tog'){const id=b.dataset.id,k=MY.indexOf(id);if(k>-1){MY.splice(k,1);if(src==='my')fixIdxAfterRemove(k);}else MY.push(id);saveMy();render();}
@@ -373,26 +373,32 @@ function stopYt(){try{if(ready&&player.pauseVideo)player.pauseVideo();}catch(e){
 function showArt(s){const a=$('art');if(!s){a.hidden=true;a.innerHTML='';return;}a.innerHTML=artSvg(s,false);a.hidden=false;}
 function playAt(i){if(!TOK){memOpen();return;}const q=queue();if(!q.length)return;idx=(i+q.length)%q.length;const s=q[idx];setNow();started=true;$('gate').hidden=true;
   if(isAu(s)){eng='au';stopYt();showArt(s);loadAu(s);}
-  else{eng='yt';try{au.pause();}catch(e){}showArt(null);ytFresh=1;if(ready){if(FADE1){try{player.setVolume(0);}catch(e){}}else{try{player.setVolume(vol);}catch(e){}}if(ytReady===s.yt){ytReady='';try{if(!muted)player.unMute();player.seekTo(0,true);player.playVideo();}catch(e){player.loadVideoById(s.yt);}}else{ytPre='';ytReady='';try{if(!muted)player.unMute();}catch(e){}player.loadVideoById(s.yt);}}}
+  else playYt(s);
   render();scrollCur();}
+/* 2026-12-20 유튜브 재생을 따로 묶음(교회 음원이 안 될 때 같은 곡을 유튜브로 대신 틀기 위해) */
+let ytWant='';
+function playYt(s){eng='yt';try{au.pause();}catch(e){}showArt(null);ytFresh=1;if(!ready){ytWant=s.yt;return;}if(FADE1){try{player.setVolume(0);}catch(e){}}else{try{player.setVolume(vol);}catch(e){}}if(ytReady===s.yt){ytReady='';try{if(!muted)player.unMute();player.seekTo(0,true);player.playVideo();}catch(e){player.loadVideoById(s.yt);}}else{ytPre='';ytReady='';try{if(!muted)player.unMute();}catch(e){}player.loadVideoById(s.yt);}}
+/* 교회 음원 실패 → 같은 곡 유튜브로, 유튜브도 없으면 다음 곡 (실패 이유를 괄호로 표시) */
+function auBack(s,why){const m=why?' ('+why+')':'';if(queue()[idx]!==s)return;if(s.yt&&!bad['y'+s.id]){bad['y'+s.id]=1;$('cA').textContent='교회 음원을 열지 못해 유튜브로 재생합니다'+m;playYt(s);setTimeout(()=>{if(queue()[idx]===s&&eng==='yt')$('cA').textContent=s.a+' · 유튜브 대체 재생'+m;},5000);return;}bad[s.id]=1;$('cA').textContent='음원을 불러오지 못해 다음 곡으로 넘어갑니다'+m;render();setTimeout(()=>next(false),1500);}
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let unl=false;const silent=()=>au.src.slice(0,5)==='data:';
-function unlock(){if(unl)return;unl=true;try{au.src=SIL;const p=au.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+function unlock(){if(unl)return;unl=true;try{au.src=SIL;const p=au.play();if(p&&p.catch)p.catch(()=>{unl=false;});}catch(e){unl=false;}}
 const PF={};function getAu(s){const key='c_'+s.id+'_'+(s.mv||'');return PF[key]||(PF[key]=(async()=>{const bl=await ADB.get(key);if(bl)return {ok:true,bl:bl};const r=await retry(()=>call('api_ccmAudio',TOK,s.id).then(r=>{if(!r||(!r.ok&&r.msg!=='tok'&&r.msg!=='none'))throw r;return r;}),3);if(!r.ok)return r;const b=b64Blob(r.d,r.m);ADB.put(key,b,50);return {ok:true,bl:b};})().finally(()=>{setTimeout(()=>{delete PF[key];},3000);}));}
 /* 2026-12-18 유튜브↔교회 음원 사이 끊김 줄이기: 다음 곡을 미리 준비 (음원은 미리 받기, 유튜브는 소리 끈 채 미리 불러 첫 화면에서 멈춰 둠) */
 let ytPre='',ytReady='';function prepYt(id){if(!ready||ytPre===id||ytReady===id)return;ytPre=id;ytReady='';try{player.mute();player.loadVideoById(id);}catch(e){ytPre='';}}
 function preNext(){if(rep==='one')return;const q=queue();if(q.length<2)return;const n=q[(idx+1)%q.length];if(isAu(n)){if(!AUC[n.id])getAu(n).catch(()=>{});}else if(n.yt&&eng==='au')prepYt(n.yt);}
-function loadAu(s){const my=++auReq;if(!AUC[s.id]){try{au.pause();}catch(e){}unlock();}const go=u=>{if(my!==auReq)return;au.src=u;au.volume=FADE1?0:(muted?0:vol/100);au._fresh=1;au.muted=muted;const p=au.play();if(p&&p.catch)p.catch(()=>{if(!playing)$('gate').hidden=false;});};
+function loadAu(s){const my=++auReq;if(!AUC[s.id]){try{au.pause();}catch(e){}unlock();}const go=u=>{if(my!==auReq)return;au.src=u;au.volume=FADE1?0:(muted?0:vol/100);au._fresh=1;au.muted=muted;const p=au.play();if(p&&p.catch)p.catch(err=>{if(my!==auReq)return;const nm=(err&&err.name)||'play';if(nm==='AbortError')return;auBack(s,nm==='NotAllowedError'?'자동 재생 차단':nm);});};
   if(AUC[s.id]){go(AUC[s.id]);return;}
   (async()=>{$('cA').textContent='찬양을 불러오는 중입니다…';
       const r=await getAu(s);if(my!==auReq)return;
-      if(!r.ok){if(r.msg==='tok'){TOK='';LS.set('cm_ccm_tok','');arrange();render();memOpen();return;}auFail(s);return;}
+      if(!r.ok){if(r.msg==='tok'){TOK='';LS.set('cm_ccm_tok','');arrange();render();memOpen();return;}auBack(s,r.msg||'서버');return;}
       const bl=r.bl;
     if(my!==auReq)return;
     const url=URL.createObjectURL(bl);const ks=Object.keys(AUC);if(ks.length>=4){URL.revokeObjectURL(AUC[ks[0]]);delete AUC[ks[0]];}AUC[s.id]=url;$('cA').textContent=s.a;go(url);
-  })().catch(()=>{if(my===auReq)auFail(s);});}
+  })().catch(err=>{if(my===auReq)auBack(s,String((err&&(err.msg||err.message||err.name))||'연결').slice(0,40));});}
 function auFail(s){bad[s.id]=1;$('cA').textContent='음원을 불러오지 못해 다음 곡으로 넘어갑니다';render();setTimeout(()=>next(false),1500);}
 au.addEventListener('playing',()=>{if(eng!=='au'||silent())return;if(au._fresh){au._fresh=0;if(FADE1){FADE1=0;fadeIn(3500);}else{clearInterval(fadeT);fadeT=0;au.volume=muted?0:vol/100;}}clearTimeout(preT);preT=setTimeout(preNext,4000);playing=true;started=true;moved=true;$('gate').hidden=true;ui();});
 let preT=0;au.addEventListener('pause',()=>{if(eng!=='au'||silent())return;playing=false;ui();});
+au.addEventListener('error',()=>{if(eng!=='au'||silent())return;const s=queue()[idx];if(s)auBack(s,'음원 파일 오류 '+((au.error&&au.error.code)||''));});
 au.addEventListener('ended',()=>{if(eng!=='au'||silent())return;playing=false;ui();next(true);});
 au.addEventListener('loadedmetadata',()=>{const s=queue()[idx];if(eng==='au'&&!silent()&&s&&!(s.d&&Math.abs(s.d-au.duration)<3)&&isFinite(au.duration)&&au.duration){s.d=Math.round(au.duration);render();}});
 function scrollCur(){if(view!==src)return;const el=document.querySelector('.tr.cur');if(el&&el.scrollIntoView){const box=$('tracks');const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
@@ -401,11 +407,11 @@ function prev(){if(eng==='au'){if(au.currentTime>5){au.currentTime=0;return;}}el
 function ui(){if(playing){awake(true);if(!dimT)poke();}else{awake(false);clearTimeout(dimT);dimT=0;setDim(false);}$('ppI').innerHTML=playing?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M7 4.5v15l13-7.5z"/>';$('pp').setAttribute('aria-label',playing?'일시 정지':'재생');$('disc').classList.toggle('spin',playing);$('art').classList.toggle('on',playing&&eng==='au');nxUi();}
 function repUi(){$('rep').classList.toggle('on',rep!=='off');$('repOne').hidden=rep!=='one';$('mode').textContent=rep==='all'?'전체 반복':rep==='one'?'한 곡 반복':'반복 안 함';nxUi();}
 $('rep').onclick=()=>{rep=rep==='all'?'one':rep==='one'?'off':'all';LS.set('cm_ccm_rep',rep);repUi();};
-$('pp').onclick=()=>{if(!started){playAt(idx);return;}if(eng==='au'){if(au.paused)au.play();else au.pause();return;}if(!ready)return;if(playing)player.pauseVideo();else player.playVideo();};
+$('pp').onclick=()=>{unlock();if(!started){playAt(idx);return;}if(eng==='au'){if(au.paused)au.play();else au.pause();return;}if(!ready)return;if(playing)player.pauseVideo();else player.playVideo();};
 $('next').onclick=()=>next(false);
 $('prev').onclick=()=>prev();
 $('stop').onclick=()=>{if(eng==='au'){au.pause();return;}if(!ready)return;player.pauseVideo();};
-$('startBtn').onclick=()=>{src='all';playAt(idx);};
+$('startBtn').onclick=()=>{unlock();src='all';playAt(idx);};
 const seek=$('seek');
 seek.addEventListener('input',()=>{seeking=true;seek.style.setProperty('--p',seek.value/10+'%');const d=eng==='au'?(isFinite(au.duration)?au.duration:0):ready&&player.getDuration?player.getDuration():0;$('tCur').textContent=fmt(d*seek.value/1000);});
 seek.addEventListener('change',()=>{if(eng==='au'){const d=isFinite(au.duration)?au.duration:0;if(d)au.currentTime=d*seek.value/1000;}else{const d=player.getDuration?player.getDuration():0;if(d)player.seekTo(d*seek.value/1000,true);}seeking=false;});
@@ -434,16 +440,18 @@ window.addEventListener('pagehide',()=>{appCall('setBrightness',-1);appCall('kee
 
 window.onYouTubeIframeAPIReady=function(){
   const first=(ALL.find(x=>x.yt)||{}).yt;if(!first){if(!ALL.length)$('cT').textContent='아직 등록된 찬양이 없습니다';return;}
-  player=new YT.Player('yt',{videoId:first,host:'https://www.youtube.com',playerVars:{playsinline:1,rel:0,modestbranding:1,autoplay:1,origin:location.origin},
+  player=new YT.Player('yt',{videoId:first,host:'https://www.youtube.com',playerVars:{playsinline:1,rel:0,modestbranding:1,autoplay:0,origin:location.origin},
     events:{onReady:()=>{ready=true;player.setVolume(vol);setNow();if(!TOK)return;
-        try{const s0=queue()[idx];if(isAu(s0)&&!started){eng='au';try{player.stopVideo();}catch(e){}$('gate').hidden=false;}else if(isAu(s0)){}else if(eng==='yt'){if(started&&s0&&s0.yt!==first)player.loadVideoById(s0.yt);else player.playVideo();}}catch(e){}
+        try{if(!started){$('gate').hidden=false;}else if(ytWant&&eng==='yt'){const w=ytWant;ytWant='';const s0=queue()[idx];if(s0&&s0.yt===w)playYt(s0);}}catch(e){}
         setTimeout(()=>{const st=player.getPlayerState?player.getPlayerState():-1;if(!playing&&!moved&&(st===-1||st===5)){$('gate').hidden=false;}},2500);},
       onStateChange:e=>{if(eng==='au'){if(ytPre&&e.data===YT.PlayerState.PLAYING){try{player.pauseVideo();player.seekTo(0,true);}catch(x){}ytReady=ytPre;ytPre='';}return;}const S=YT.PlayerState;if(e.data===S.PLAYING){clearTimeout(preT);preT=setTimeout(preNext,4000);if(ytFresh){ytFresh=0;if(FADE1){FADE1=0;fadeIn(3500);}}playing=true;started=true;$('gate').hidden=true;const s=queue()[idx];if(s&&!s.d){const d=Math.round(player.getDuration()||0);if(d){s.d=d;render();}}}else if(e.data===S.PAUSED||e.data===S.ENDED||e.data===S.CUED)playing=false;ui();if(e.data===S.ENDED)next(true);},
       onError:e=>{if(eng==='au')return;const s=queue()[idx];if(s)bad[s.id]=1;$('cA').textContent='이 영상은 지금 재생할 수 없어 다음 곡으로 넘어갑니다';render();setTimeout(()=>next(false),1500);}}});
 };
 let ytOn=false;function loadYt(){if(ytOn)return;ytOn=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{$('cT').textContent='유튜브 플레이어를 불러오지 못했습니다';};document.head.appendChild(tag);}
 if(TOK)loadYt();
-$('gate').hidden=true;
+$('gate').hidden=!TOK;
+/* 2026-12-20 첫 교회 음원을 화면이 열리자마자 미리 받아 둠 */
+setTimeout(()=>{try{if(!TOK)return;const q=queue();const f=q.slice(idx,idx+6).find(isAu);if(f&&!AUC[f.id])getAu(f).catch(()=>{});}catch(e){}},300);
 render();repUi();volUi();ui();
 setTimeout(()=>{try{const ua=navigator.userAgent;const k=/ChungmanApp/.test(ua)?'':/iPhone|iPad/.test(ua)?'ios':/Android|Mobile/.test(ua)?'mobile':'pc';call('api_hit','','ccm',/ChungmanApp/.test(ua)?'app':'web',k,'').catch(()=>{});}catch(e){}},1500);
 
