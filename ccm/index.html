@@ -6,8 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>충만한교회 CCM 플레이리스트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/nosleep.js@0.12.0/dist/NoSleep.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script defer src="https://cdn.jsdelivr.net/npm/nosleep.js@0.12.0/dist/NoSleep.min.js"></script>
 <style>
 /* 충만한교회 CCM — 네이비 밤하늘 + 금빛, 왼쪽 플레이어 · 오른쪽 목록 (휴대폰은 위아래) */
 :root{--bg:#0a1730;--bg2:#13294B;--panel:rgba(19,41,75,.72);--line:rgba(217,181,109,.18);--gold:#d9b56d;--gold2:#f0d79a;--ink:#f6f1e6;--mut:#a9b4c8;--dim:#7d8aa3}
@@ -382,14 +384,38 @@ function playYt(s){eng='yt';try{au.pause();}catch(e){}showArt(null);ytFresh=1;if
 function auBack(s,why){const m=why?' ('+why+')':'';if(queue()[idx]!==s)return;if(s.yt&&!bad['y'+s.id]){bad['y'+s.id]=1;$('cA').textContent='교회 음원을 열지 못해 유튜브로 재생합니다'+m;playYt(s);setTimeout(()=>{if(queue()[idx]===s&&eng==='yt')$('cA').textContent=s.a+' · 유튜브 대체 재생'+m;},5000);return;}bad[s.id]=1;$('cA').textContent='음원을 불러오지 못해 다음 곡으로 넘어갑니다'+m;render();setTimeout(()=>next(false),1500);}
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let unl=false;const silent=()=>au.src.slice(0,5)==='data:';
 function unlock(){if(unl)return;unl=true;try{au.src=SIL;const p=au.play();if(p&&p.catch)p.catch(()=>{unl=false;});}catch(e){unl=false;}}
-const PF={};function getAu(s){const key='c_'+s.id+'_'+(s.mv||'');return PF[key]||(PF[key]=(async()=>{const bl=await ADB.get(key);if(bl)return {ok:true,bl:bl};const r=await retry(()=>call('api_ccmAudio',TOK,s.id).then(r=>{if(!r||(!r.ok&&r.msg!=='tok'&&r.msg!=='none'))throw r;return r;}),3);if(!r.ok)return r;const b=b64Blob(r.d,r.m);ADB.put(key,b,50);return {ok:true,bl:b};})().finally(()=>{setTimeout(()=>{delete PF[key];},3000);}));}
+/* 2026-12-22 첫 곡 빨리 틀기: 음원을 조각으로 나눠 받아 앞 조각만 오면 바로 재생(뒤는 재생하면서 받음). 서버·기기가 지원하지 않으면 예전처럼 통째로 받음 */
+let NOPART=false;const P0=524288,PN=1572864;
+const MSX=(()=>{try{if(window.MediaSource&&MediaSource.isTypeSupported('audio/mpeg'))return window.MediaSource;}catch(e){}return null;})();
+function b64U8(d){const b=atob(d),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return u;}
+function getPart(s,from,len){return retry(()=>call('api_ccmPart',TOK,s.id,from,len).then(r=>{if(r&&(r.ok||r.msg==='tok'||r.msg==='none'||r.msg==='norange'))return r;throw r;}).catch(e=>{if(e&&e.__err==='fn')return {ok:false,msg:'norange'};throw e;}),3);}
+function mpDur(u,total){try{let i=0;if(u[0]===73&&u[1]===68&&u[2]===51)i=10+((u[6]<<21)|(u[7]<<14)|(u[8]<<7)|u[9]);const st=i;for(;i<u.length-200;i++){if(u[i]!==255||(u[i+1]&224)!==224)continue;const ver=(u[i+1]>>3)&3,lay=(u[i+1]>>1)&3,bi=u[i+2]>>4,si=(u[i+2]>>2)&3;if(ver===1||lay!==1||!bi||bi===15||si===3)continue;
+  const v1=ver===3,br=(v1?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[bi],sr=[44100,48000,32000][si]/(v1?1:ver===2?2:4),mono=(u[i+3]>>6)===3,x=i+4+(v1?(mono?17:32):(mono?9:17)),tag=String.fromCharCode(u[x],u[x+1],u[x+2],u[x+3]);
+  if((tag==='Xing'||tag==='Info')&&(u[x+7]&1)){const f=u[x+8]*16777216+(u[x+9]<<16)+(u[x+10]<<8)+u[x+11];if(f)return f*(v1?1152:576)/sr;}
+  return (total-st)*8/(br*1000);}}catch(e){}return 0;}
+async function partAu(s,st){const p1=getPart(s,P0,PN);p1.catch(()=>{});const r0=await getPart(s,0,P0);if(!r0.ok)return r0;
+  st.m=r0.m||'audio/mpeg';st.total=r0.n;const put=(i,r)=>{st.parts[i]=b64U8(r.d||'');st.fire();};put(0,r0);st.go(st);
+  const jobs=[];for(let f=P0,i=1;f<st.total;f+=PN,i++)jobs.push([i,f]);st.cnt=jobs.length+1;let k=0,bad0=null;
+  const work=async()=>{while(k<jobs.length&&!bad0){const j=jobs[k++];const r=await(j[0]===1?p1:getPart(s,j[1],PN));if(!r.ok){bad0=r;return;}put(j[0],r);}};
+  await Promise.all([work(),work()]);if(bad0)return bad0;const bl=new Blob(st.parts,{type:st.m});if(bl.size!==st.total)throw {msg:'크기 다름'};return {ok:true,bl:bl};}
+const PF={};function getAu(s){const key='c_'+s.id+'_'+(s.mv||'');if(PF[key])return PF[key];let go;const head=new Promise(r=>go=r);
+  const p=(async()=>{const bl=await ADB.get(key);if(bl){go(null);return {ok:true,bl:bl};}
+    if(!NOPART){const st={parts:[],cnt:1e9,total:0,fire(){if(this.on)this.on();},go:go};const r=await partAu(s,st);if(r.ok){st.full=r.bl;st.fire();ADB.put(key,r.bl,50);return r;}if(r.msg!=='norange')return r;NOPART=true;}
+    go(null);const r=await retry(()=>call('api_ccmAudio',TOK,s.id).then(r=>{if(!r||(!r.ok&&r.msg!=='tok'&&r.msg!=='none'))throw r;return r;}),3);if(!r.ok)return r;const b=b64Blob(r.d,r.m);ADB.put(key,b,50);return {ok:true,bl:b};
+  })().finally(()=>{go(null);setTimeout(()=>{delete PF[key];},3000);});p.head=head;p.catch(()=>{});PF[key]=p;return p;}
+/* 받은 조각을 차례로 이어 붙이며 재생 */
+let CUR=null;function streamUrl(st){const ms=new MSX(),url=URL.createObjectURL(ms);let sb=null,i=0,t=0;CUR=st;
+  const pump=()=>{clearTimeout(t);if(CUR!==st||!sb||sb.updating||ms.readyState!=='open')return;if(i>=st.cnt){try{ms.endOfStream();}catch(e){}return;}const u=st.parts[i];if(!u)return;try{if(u.length)sb.appendBuffer(u);i++;if(!u.length)pump();}catch(e){t=setTimeout(pump,4000);}};
+  ms.addEventListener('sourceopen',()=>{URL.revokeObjectURL(url);try{sb=ms.addSourceBuffer('audio/mpeg');const d=mpDur(st.parts[0],st.total);if(d)ms.duration=d;sb.addEventListener('updateend',pump);st.on=pump;pump();}catch(e){}},{once:true});return url;}
+au.addEventListener('seeking',()=>{const st=CUR;if(!st||!st.full||eng!=='au')return;const t=au.currentTime,b=au.buffered;for(let k=0;k<b.length;k++)if(t>=b.start(k)-.1&&t<b.end(k))return;CUR=null;const pl=playing||!au.paused;au.src=URL.createObjectURL(st.full);au.currentTime=t;if(pl)au.play().catch(()=>{});});
 /* 2026-12-18 유튜브↔교회 음원 사이 끊김 줄이기: 다음 곡을 미리 준비 (음원은 미리 받기, 유튜브는 소리 끈 채 미리 불러 첫 화면에서 멈춰 둠) */
 let ytPre='',ytReady='';function prepYt(id){if(!ready||ytPre===id||ytReady===id)return;ytPre=id;ytReady='';try{player.mute();player.loadVideoById(id);}catch(e){ytPre='';}}
 function preNext(){if(rep==='one')return;const q=queue();if(q.length<2)return;const n=q[(idx+1)%q.length];if(isAu(n)){if(!AUC[n.id])getAu(n).then(r=>{if(r&&r.ok&&!AUC[n.id]){const ks=Object.keys(AUC);if(ks.length>=4){URL.revokeObjectURL(AUC[ks[0]]);delete AUC[ks[0]];}AUC[n.id]=URL.createObjectURL(r.bl);}}).catch(()=>{});}else if(n.yt&&eng==='au')prepYt(n.yt);}
 function loadAu(s){const my=++auReq;if(!AUC[s.id]){try{au.pause();}catch(e){}unlock();}const go=u=>{if(my!==auReq)return;au.src=u;au.volume=FADE1?0:(muted?0:vol/100);au._fresh=1;au.muted=muted;const p=au.play();if(p&&p.catch)p.catch(err=>{if(my!==auReq)return;const nm=(err&&err.name)||'play';if(nm==='AbortError')return;auBack(s,nm==='NotAllowedError'?'자동 재생 차단':nm);});};
-  if(AUC[s.id]){go(AUC[s.id]);return;}
+  CUR=null;if(AUC[s.id]){go(AUC[s.id]);return;}
   (async()=>{$('cA').textContent='찬양을 불러오는 중입니다…';
-      const r=await getAu(s);if(my!==auReq)return;
+      const pr=getAu(s);if(MSX){const st=await pr.head;if(my!==auReq)return;if(st&&/mpeg|mp3/.test(st.m)){$('cA').textContent=s.a;go(streamUrl(st));await pr.then(r=>{if(!r.ok)throw r;});return;}}
+      const r=await pr;if(my!==auReq)return;
       if(!r.ok){if(r.msg==='tok'){TOK='';LS.set('cm_ccm_tok','');arrange();render();memOpen();return;}auBack(s,r.msg||'서버');return;}
       const bl=r.bl;
     if(my!==auReq)return;
@@ -499,6 +525,7 @@ $('mpList').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');i
   if(b.dataset.mp==='un'){const s=ADM.find(x=>x.mp3===f.f);if(!s)return;p=call('api_ccmMp3Set',KEY,'',s.id,'','');}
   else{const q=sel=>$('mpList').querySelector(sel);const sid=q('[data-sel="'+i+'"]').value,t=q('[data-t="'+i+'"]').value.trim(),a=q('[data-a2="'+i+'"]').value.trim();if(!sid&&!t){msg($('mpMsg'),false,'새 곡은 제목을 넣어 주세요.');return;}p=call('api_ccmMp3Set',KEY,f.f,sid,t,a);}
   msg($('mpMsg'),true,'저장하는 중…');p.then(r=>{if(!r.ok){msg($('mpMsg'),false,r.msg==='key'?'암호가 맞지 않습니다.':(r.msg||'저장하지 못했습니다.'));return;}RAW=r.items;arrange();ADM=r.all;drawAdm();drawMp();render();msg($('mpMsg'),true,'저장했습니다. 성도 확인을 한 기기에서는 이 곡이 교회 음원으로 재생됩니다.');}).catch(()=>msg($('mpMsg'),false,'서버에 연결하지 못했습니다.'));});
+;window.cmSetList=l=>{const cur=(queue()[idx]||{}).id;RAW=l.slice();arrange();if(src==='all'){const k=queue().findIndex(x=>x.id===cur);if(k>=0)idx=k;else if(!started)idx=0;}render();if(!started)setNow();else nxUi();};
 ;window.__cmOK=1;}
 </script>
 <div id="cmErr" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#5a1a1a;color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:10px 14px;font:13px/1.5 sans-serif"></div>
@@ -506,6 +533,6 @@ $('mpList').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');i
 (function(){function show(m){try{var b=document.getElementById('cmErr');b.style.display='block';b.textContent='⚠ 오류: '+String(m).slice(0,160)+' — 이 문구를 담임목사님께 알려 주세요';}catch(e){}}
 window.addEventListener('error',function(e){var m=(e&&e.message)||'알 수 없는 오류';if(e&&e.filename&&!/github\.io/.test(e.filename))return;show(m);try{if(!window.__cmOK&&!sessionStorage.getItem('cm_heal')){sessionStorage.setItem('cm_heal','1');['cm_ccm_list_cache','cm_ccm_my','cm_ccm_rep','cm_ccm_vol','cm_aidx'].forEach(function(k){localStorage.removeItem(k);});setTimeout(function(){location.reload();},1500);}}catch(x){}});
 window.cmShowErr=show;})();</script>
-<script>(function(){var EX='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',K='cm_ccm_list_cache',done=false;function run(l){if(done)return;done=true;window.__CCM0=l;var s=document.createElement('script');s.text=document.getElementById('cmMain').text;document.body.appendChild(s);}var c=null;try{c=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}if(c&&c.length)run(c);fetch(EX,{method:'POST',body:JSON.stringify({fn:'api_ccm',args:[]}),credentials:'omit'}).then(function(r){return r.json()}).then(function(j){var l=(j&&j.items)||[];try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}run(l);}).catch(function(){run(c||[]);});})();</script>
+<script>(function(){var EX='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',K='cm_ccm_list_cache',done=false;function run(l){if(done)return;done=true;window.__CCM0=l;var s=document.createElement('script');s.text=document.getElementById('cmMain').text;document.body.appendChild(s);}var c=null;try{c=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}if(c&&c.length)run(c);else fetch('list.json').then(function(r){return r.json()}).then(function(l){if(l&&l.length)run(l);}).catch(function(){});fetch(EX,{method:'POST',body:JSON.stringify({fn:'api_ccm',args:[]}),credentials:'omit'}).then(function(r){return r.json()}).then(function(j){var l=(j&&j.items)||[];try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}if(done){try{if(l.length&&window.cmSetList&&JSON.stringify(l)!==JSON.stringify(window.__CCM0))window.cmSetList(l);}catch(e){}}else run(l);}).catch(function(){run(c||[]);});})();</script>
 </body>
 </html>
