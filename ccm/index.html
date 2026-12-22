@@ -393,10 +393,12 @@ function mpDur(u,total){try{let i=0;if(u[0]===73&&u[1]===68&&u[2]===51)i=10+((u[
   const v1=ver===3,br=(v1?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[bi],sr=[44100,48000,32000][si]/(v1?1:ver===2?2:4),mono=(u[i+3]>>6)===3,x=i+4+(v1?(mono?17:32):(mono?9:17)),tag=String.fromCharCode(u[x],u[x+1],u[x+2],u[x+3]);
   if((tag==='Xing'||tag==='Info')&&(u[x+7]&1)){const f=u[x+8]*16777216+(u[x+9]<<16)+(u[x+10]<<8)+u[x+11];if(f)return f*(v1?1152:576)/sr;}
   return (total-st)*8/(br*1000);}}catch(e){}return 0;}
+/* 건너뛴 곡은 나머지 조각을 받지 않음(지금 곡·다음 곡만) */
+function wantAu(s){if(!started)return true;const q=queue();return q[idx]===s||q[(idx+1)%q.length]===s;}
 async function partAu(s,st){const p1=getPart(s,P0,PN);p1.catch(()=>{});const r0=await getPart(s,0,P0);if(!r0.ok)return r0;
   st.m=r0.m||'audio/mpeg';st.total=r0.n;const put=(i,r)=>{st.parts[i]=b64U8(r.d||'');st.fire();};put(0,r0);st.go(st);
   const jobs=[];for(let f=P0,i=1;f<st.total;f+=PN,i++)jobs.push([i,f]);st.cnt=jobs.length+1;let k=0,bad0=null;
-  const work=async()=>{while(k<jobs.length&&!bad0){const j=jobs[k++];const r=await(j[0]===1?p1:getPart(s,j[1],PN));if(!r.ok){bad0=r;return;}put(j[0],r);}};
+  const work=async()=>{while(k<jobs.length&&!bad0){if(!wantAu(s)){bad0={ok:false,msg:'stop'};delete PF['c_'+s.id+'_'+(s.mv||'')];return;}const j=jobs[k++];const r=await(j[0]===1?p1:getPart(s,j[1],PN));if(!r.ok){bad0=r;return;}put(j[0],r);}};
   await Promise.all([work(),work()]);if(bad0)return bad0;const bl=new Blob(st.parts,{type:st.m});if(bl.size!==st.total)throw {msg:'크기 다름'};return {ok:true,bl:bl};}
 const PF={};function getAu(s){const key='c_'+s.id+'_'+(s.mv||'');if(PF[key])return PF[key];let go;const head=new Promise(r=>go=r);
   const p=(async()=>{const bl=await ADB.get(key);if(bl){go(null);return {ok:true,bl:bl};}
