@@ -259,7 +259,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
-function call(fn,...args){return fetch(EXEC,{method:'POST',body:JSON.stringify({fn:fn,args:args}),credentials:'omit'}).then(r=>r.json()).then(j=>{if(j&&j.__err)throw j;return j;});}
+function call(fn,...args){const slowT=(fn==='api_ccm'||fn==='api_ccmPart'||fn==='api_ccmEnter')?setTimeout(()=>{if(navigator.onLine!==false)try{window.cmAbWarn&&window.cmAbWarn('slow:'+fn);}catch(e){}},25000):0;return fetch(EXEC,{method:'POST',body:JSON.stringify({fn:fn,args:args}),credentials:'omit'}).catch(err=>{if(navigator.onLine!==false)try{window.cmAbWarn&&window.cmAbWarn('blocked:'+fn);}catch(e){}throw err;}).then(r=>r.json()).then(j=>{if(j&&j.__err)throw j;return j;}).finally(()=>{if(slowT)clearTimeout(slowT);});}
 /* 2026-12-14 받은 음성·음원은 기기에 저장(다시 들을 때 서버에 안 감) + 서버가 바쁘면 잠시 뒤 다시 받기 */
 const ADB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('cm_audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}}));},
   idx(){try{return JSON.parse(localStorage.getItem('cm_aidx')||'{}');}catch(e){return {};}},
@@ -378,7 +378,7 @@ function playAt(i){if(!TOK){memOpen();return;}const q=queue();if(!q.length)retur
   else playYt(s);
   render();scrollCur();}
 /* 2026-12-20 유튜브 재생을 따로 묶음(교회 음원이 안 될 때 같은 곡을 유튜브로 대신 틀기 위해) */
-let ytWant='',ytDead=false;setTimeout(()=>{if(!ready&&TOK){ytDead=true;try{window.cmShowErr&&window.cmShowErr('유튜브 플레이어가 이 브라우저에서 열리지 않습니다(교회 음원 곡은 재생됩니다)');}catch(e){}if(ytWant&&eng==='yt'){ytWant='';const s=queue()[idx];if(s){bad[s.id]=1;next(false);}}}},12000);
+let ytWant='',ytDead=false;setTimeout(()=>{if(!ready&&TOK){ytDead=true;try{window.cmAbWarn&&window.cmAbWarn('yt');}catch(e){}if(ytWant&&eng==='yt'){ytWant='';const s=queue()[idx];if(s){bad[s.id]=1;next(false);}}}},12000);
 function playYt(s){eng='yt';try{au.pause();}catch(e){}showArt(null);ytFresh=1;if(!ready){if(ytDead){bad[s.id]=1;$('cA').textContent='유튜브 플레이어가 열리지 않아 다음 곡으로 넘어갑니다';render();setTimeout(()=>next(false),1200);return;}ytWant=s.yt;return;}if(FADE1){try{player.setVolume(0);}catch(e){}}else{try{player.setVolume(vol);}catch(e){}}if(ytReady===s.yt){ytReady='';try{if(!muted)player.unMute();player.seekTo(0,true);player.playVideo();}catch(e){player.loadVideoById(s.yt);}}else{ytPre='';ytReady='';try{if(!muted)player.unMute();}catch(e){}player.loadVideoById(s.yt);}}
 /* 교회 음원 실패 → 같은 곡 유튜브로, 유튜브도 없으면 다음 곡 (실패 이유를 괄호로 표시) */
 function auBack(s,why){const m=why?' ('+why+')':'';if(queue()[idx]!==s)return;if(s.yt&&!bad['y'+s.id]){bad['y'+s.id]=1;$('cA').textContent='교회 음원을 열지 못해 유튜브로 재생합니다'+m;playYt(s);setTimeout(()=>{if(queue()[idx]===s&&eng==='yt')$('cA').textContent=s.a+' · 유튜브 대체 재생'+m;},5000);return;}bad[s.id]=1;$('cA').textContent='음원을 불러오지 못해 다음 곡으로 넘어갑니다'+m;render();setTimeout(()=>next(false),1500);}
@@ -475,7 +475,7 @@ window.onYouTubeIframeAPIReady=function(){
       onStateChange:e=>{if(eng==='au'){if(ytPre&&e.data===YT.PlayerState.PLAYING){try{player.pauseVideo();player.seekTo(0,true);}catch(x){}ytReady=ytPre;ytPre='';}return;}const S=YT.PlayerState;if(e.data===S.PLAYING){clearTimeout(preT);preT=setTimeout(preNext,4000);if(ytFresh){ytFresh=0;if(FADE1){FADE1=0;fadeIn(3500);}}playing=true;started=true;$('gate').hidden=true;const s=queue()[idx];if(s&&!s.d){const d=Math.round(player.getDuration()||0);if(d){s.d=d;render();}}}else if(e.data===S.PAUSED||e.data===S.ENDED||e.data===S.CUED)playing=false;ui();if(e.data===S.ENDED)next(true);},
       onError:e=>{if(eng==='au')return;const s=queue()[idx];if(s)bad[s.id]=1;$('cA').textContent='이 영상은 지금 재생할 수 없어 다음 곡으로 넘어갑니다 (유튜브 오류 '+(e&&e.data)+')';render();setTimeout(()=>next(false),1500);}}});
 };
-let ytOn=false;function loadYt(){if(ytOn)return;ytOn=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{$('cT').textContent='유튜브 플레이어를 불러오지 못했습니다';};document.head.appendChild(tag);}
+let ytOn=false;function loadYt(){if(ytOn)return;ytOn=true;const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>{$('cT').textContent='유튜브 플레이어를 불러오지 못했습니다';try{window.cmAbWarn&&window.cmAbWarn('yt-script');}catch(e){}};document.head.appendChild(tag);}
 if(TOK)loadYt();
 $('gate').hidden=!TOK;
 /* 2026-12-20 첫 교회 음원을 화면이 열리자마자 미리 받아 둠 */
@@ -530,11 +530,25 @@ $('mpList').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');i
 ;window.cmSetList=l=>{const cur=(queue()[idx]||{}).id;RAW=l.slice();arrange();if(src==='all'){const k=queue().findIndex(x=>x.id===cur);if(k>=0)idx=k;else if(!started)idx=0;}render();if(!started)setNow();else nxUi();};
 ;window.__cmOK=1;}
 </script>
+<div id="cmAb" role="alert" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:10000;max-width:560px;margin:0 auto;background:#13294B;color:#fff;border:1px solid #d9b56d;border-radius:14px;padding:14px 16px 12px;font:14px/1.6 'Noto Sans KR',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45)">
+<div style="font-weight:700;color:#f3d79a;margin-bottom:4px">🔇 광고 차단 프로그램 때문에 재생되지 않을 수 있습니다</div>
+<div>이 사이트(<b>cfl-church.github.io</b>)를 광고 차단 프로그램의 <b>예외</b>로 해 주세요.</div>
+<ol style="margin:6px 0 4px;padding-left:20px">
+<li>주소창 오른쪽 <b>퍼즐 모양 아이콘 🧩</b>을 누릅니다 (웨일은 오른쪽 위 확장 아이콘)</li>
+<li>광고 차단 확장 프로그램(AdBlock·uBlock·AdGuard 등)을 고릅니다</li>
+<li><b>'이 사이트에서 사용 안 함'</b>(또는 일시 중지·허용 목록에 추가)을 누릅니다</li>
+<li>이 화면을 <b>새로고침</b>합니다</li>
+</ol>
+<div style="color:#b9c6dc;font-size:12.5px">휴대폰에서는 '충만한교회' 앱으로 들으시면 이 문제가 없습니다.</div>
+<div style="text-align:right;margin-top:6px"><button type="button" id="cmAbX" style="border:0;border-radius:999px;background:#d9b56d;color:#1a1408;font-weight:700;padding:7px 18px;cursor:pointer">닫기</button></div>
+</div>
+<script>/* 2026-12-25 광고 차단 안내: 유튜브 플레이어가 안 열리거나 구글 서버 연결이 막히거나 매우 느릴 때만 한 번 띄움 */
+(function(){var shown=false;window.cmAbWarn=function(why){if(shown)return;shown=true;try{window.__cmAbWhy=why;var b=document.getElementById('cmAb');b.style.display='block';var e=document.getElementById('cmErr');if(e)e.style.display='none';document.getElementById('cmAbX').onclick=function(){b.style.display='none';};}catch(x){}};})();</script>
 <div id="cmErr" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#5a1a1a;color:#fff;border:1px solid #ff8a80;border-radius:12px;padding:10px 14px;font:13px/1.5 sans-serif"></div>
 <script>/* 2026-12-20 오류가 나면 화면 아래에 이유를 띄우고, 처음 한 번은 기기에 남은 CCM 기록(이름 확인 제외)을 정리한 뒤 다시 엶 */
 (function(){function show(m){try{var b=document.getElementById('cmErr');b.style.display='block';b.textContent='⚠ 오류: '+String(m).slice(0,160)+' — 이 문구를 담임목사님께 알려 주세요';}catch(e){}}
 window.addEventListener('error',function(e){var m=(e&&e.message)||'알 수 없는 오류';if(e&&e.filename&&!/github\.io/.test(e.filename))return;show(m);try{if(!window.__cmOK&&!sessionStorage.getItem('cm_heal')){sessionStorage.setItem('cm_heal','1');['cm_ccm_list_cache','cm_ccm_my','cm_ccm_rep','cm_ccm_vol','cm_aidx'].forEach(function(k){localStorage.removeItem(k);});setTimeout(function(){location.reload();},1500);}}catch(x){}});
 window.cmShowErr=show;})();</script>
-<script>(function(){var EX='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',K='cm_ccm_list_cache',done=false;function run(l){if(done)return;done=true;window.__CCM0=l;var s=document.createElement('script');s.text=document.getElementById('cmMain').text;document.body.appendChild(s);}var c=null;try{c=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}if(c&&c.length)run(c);else fetch('list.json').then(function(r){return r.json()}).then(function(l){if(l&&l.length)run(l);}).catch(function(){});fetch(EX,{method:'POST',body:JSON.stringify({fn:'api_ccm',args:[]}),credentials:'omit'}).then(function(r){return r.json()}).then(function(j){var l=(j&&j.items)||[];try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}if(done){try{if(l.length&&window.cmSetList&&JSON.stringify(l)!==JSON.stringify(window.__CCM0))window.cmSetList(l);}catch(e){}}else run(l);}).catch(function(){run(c||[]);});})();</script>
+<script>(function(){var EX='https://script.google.com/macros/s/AKfycbwoGGf3fzCnKDi17uzCHI4Jl3ySAtKLktgpJLFgVlEpYo280zdQVq1xA4ELJ5IM1eiLrg/exec',K='cm_ccm_list_cache',done=false;function run(l){if(done)return;done=true;window.__CCM0=l;var s=document.createElement('script');s.text=document.getElementById('cmMain').text;document.body.appendChild(s);}var c=null;try{c=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}if(c&&c.length)run(c);else fetch('list.json').then(function(r){return r.json()}).then(function(l){if(l&&l.length)run(l);}).catch(function(){});fetch(EX,{method:'POST',body:JSON.stringify({fn:'api_ccm',args:[]}),credentials:'omit'}).then(function(r){return r.json()}).then(function(j){var l=(j&&j.items)||[];try{localStorage.setItem(K,JSON.stringify(l));}catch(e){}if(done){try{if(l.length&&window.cmSetList&&JSON.stringify(l)!==JSON.stringify(window.__CCM0))window.cmSetList(l);}catch(e){}}else run(l);}).catch(function(){if(navigator.onLine!==false)try{window.cmAbWarn&&window.cmAbWarn('blocked:list');}catch(e){}run(c||[]);});})();</script>
 </body>
 </html>
