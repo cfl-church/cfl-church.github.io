@@ -612,7 +612,7 @@ async function renderReader(){
   const my=++R.gen;R.v=[];R.i=-1;R.au=null;R.auDone=true;R.auP=null;
   try{
     const ver=rdVer(),v=await getCh(R.b,R.c,ver);if(my!==R.gen)return;
-    R.v=v;R.au=null;if(ver==='easy'){R.auDone=true;R.auP=null;}else{R.auDone=false;R.auP=getAu(R.b,R.c).then(a=>{if(my===R.gen)R.au=a;}).catch(()=>{}).finally(()=>{if(my===R.gen)R.auDone=true;});}if(R.mode){const sg=R.mode.seg[R.mode.si];R.startI=sg.a-1;R.endI=Math.min(sg.z,v.length)-1;}else{R.startI=0;R.endI=v.length-1;}body.innerHTML=v.map((t,i)=>(i<R.startI||i>R.endI)?'':'<p class="vs" data-i="'+i+'"><span class="vn">'+(i+1)+'</span>'+vHtml(t)+'</p>').join('');
+    R.v=v;R.au=null;R.auDone=false;R.auP=getAu(R.b,R.c,ver).then(a=>{if(my===R.gen)R.au=a;}).catch(()=>{}).finally(()=>{if(my===R.gen)R.auDone=true;});if(R.mode){const sg=R.mode.seg[R.mode.si];R.startI=sg.a-1;R.endI=Math.min(sg.z,v.length)-1;}else{R.startI=0;R.endI=v.length-1;}body.innerHTML=v.map((t,i)=>(i<R.startI||i>R.endI)?'':'<p class="vs" data-i="'+i+'"><span class="vn">'+(i+1)+'</span>'+vHtml(t)+'</p>').join('');
     nmPaint();if(R.mode)msbMemo(body);$('rdScroll').scrollTop=0;if(!R.mode)ls('cm_bible_pos',R.b+'_'+R.c);
     const n=nextOf(R.b,R.c);if(n)setTimeout(()=>getCh(n[0],n[1]).catch(()=>{}),800);
     if(R.playing)speakFrom(R.startI);
@@ -671,7 +671,7 @@ const ADB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const 
 async function retry(fn,n){let e;for(let i=0;i<(n||3);i++){try{return await fn();}catch(x){e=x;if(i<(n||3)-1)await new Promise(r=>setTimeout(r,1200*(i+1)+Math.random()*900));}}throw e;}
 function b64Blob(d,m){const b=atob(d),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:m||'audio/mpeg'});}
 let AU=null;const AUI={};
-function getAu(b,c){const k=b+'_'+c;if(k in AUI)return Promise.resolve(AUI[k]);return call('api_audioInfo',b,c).then(r=>{AUI[k]=(r&&r.id)?r:null;return AUI[k];});}
+function getAu(b,c,ver){const k=(ver==='easy'?'e':'')+b+'_'+c;if(k in AUI)return Promise.resolve(AUI[k]);return call('api_audioInfo',b,c,ver||'gae').then(r=>{AUI[k]=(r&&r.id)?r:null;return AUI[k];});}
 function auBytes(a){if(a.url)return Promise.resolve(a.url);const key='b_'+a.id;
   return ADB.get(key).then(bl=>{if(bl){a.url=URL.createObjectURL(bl);return a.url;}
     return retry(()=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),60000);
